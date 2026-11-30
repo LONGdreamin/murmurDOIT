@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -48,6 +48,9 @@
   --p4:#6FD6D0; --p4-bg:#173836; --p5:#E6B489; --p5-bg:#3A2C20; --p6:#B4BECC; --p6-bg:#2A303A;
   --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.7); color-scheme:dark}
 *{box-sizing:border-box}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{overflow-x:hidden;max-width:100%}
+@media (pointer:coarse){input,textarea,select,[contenteditable]{font-size:16px!important}}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.55;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px;
@@ -528,7 +531,7 @@ footer{font-size:12px;color:var(--muted);text-align:center}
 
   <section aria-labelledby="h-focus">
     <div class="sec-head"><h2 id="h-focus">今日焦點</h2><button type="button" id="fclr" title="清空筆記（任務不受影響）"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg><span>清空筆記</span></button></div>
-    <div class="card" id="focus"></div>
+    <div class="card"><div id="focus"></div><div class="fadd"><span class="pen" id="fpen"></span><input id="fnin" placeholder="寫下接著要做的事，按 Enter" enterkeyhint="done" autocomplete="off" aria-label="新增筆記"></div></div>
   </section>
 
   <section aria-labelledby="h-ag">
@@ -580,7 +583,7 @@ footer{font-size:12px;color:var(--muted);text-align:center}
 <div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="shim.js?v=3"></script>
+<script src="shim.js?v=4"></script>
 <script>
 const Q={1:{tag:"!!!",name:"立刻做",hint:"重要 × 緊急：今天要處理掉"},
          2:{tag:"!!",name:"排進行程",hint:"重要 × 不緊急：給它一個時段"},
@@ -655,9 +658,8 @@ function renderFocus(pool){
       <button class="fbody" type="button" data-edit="${id}"><span class="ln"><span class="t">${esc(t.title)}</span>${projChip(projOf(id))}</span>
       <span class="d"><span class="due ${d.cls}">${d.txt}</span>${ppChip(t)}${pn.length>1?"屬於 "+esc(pn[0]):""}</span></button>
       <span class="tag q${q}">${Q[q].tag}</span></div>`}).join("");
-  const keep=$("#fnin")?.value||"",foc=document.activeElement?.id==="fnin";
-  $("#focus").innerHTML=(html||`<div class="empty">今天沒有急件，去 !! 挑一件重要的事做吧。</div>`)+`<div class="fadd"><span class="pen">${PEN}</span><input id="fnin" placeholder="寫下接著要做的事，按 Enter" enterkeyhint="done" autocomplete="off" aria-label="新增筆記"></div>`;
-  $("#fnin").value=keep;if(foc)$("#fnin").focus();
+  $("#focus").innerHTML=html||`<div class="empty">今天沒有急件，去 !! 挑一件重要的事做吧。</div>`;
+  const pen=$("#fpen");if(pen&&!pen.firstChild)pen.innerHTML=PEN;
   $("#fclr").hidden=!Object.keys(board.notes).length;
 }
 function curOrder(){return [...document.querySelectorAll("#focus > .fi")].map(e=>e.dataset.k)}
@@ -665,10 +667,10 @@ function delNote(nid,el){if(!board.notes[nid])return;if(el){el.classList.remove(
   setTimeout(()=>{delete board.notes[nid];board.order=board.order.filter(k=>k!=="n:"+nid);saveBoard();render()},el?200:0)}
 function editNote(el){if(el.isContentEditable)return;el.contentEditable="true";el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const sl=getSelection();sl.removeAllRanges();sl.addRange(r)}
 document.addEventListener("keydown",e=>{
-  if(e.target.id==="fnin"&&e.key==="Enter"&&!e.isComposing){e.preventDefault();const v=e.target.value.trim();if(!v)return;
+  if(e.target.id==="fnin"&&e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();const v=e.target.value.trim();if(!v)return;
     const nid="n"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);board.notes[nid]={text:v,at:new Date().toISOString()};
-    const o=curOrder();o.push("n:"+nid);board.order=o;e.target.value="";saveBoard();render();$("#fnin").focus()}
-  if(e.target.matches?.(".ntext[contenteditable=true]")){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();e.target.blur()}if(e.key==="Escape"){e.target.textContent=board.notes[e.target.dataset.nid]?.text||"";e.target.blur()}}
+    const o=curOrder();o.push("n:"+nid);board.order=o;e.target.value="";saveBoard();render()}
+  if(e.target.matches?.(".ntext[contenteditable=true]")){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.blur()}if(e.key==="Escape"){e.target.textContent=board.notes[e.target.dataset.nid]?.text||"";e.target.blur()}}
 });
 document.addEventListener("focusout",e=>{const el=e.target;if(!el.matches?.(".ntext"))return;el.contentEditable="false";const nid=el.dataset.nid,v=el.innerText.trim();
   if(!board.notes[nid])return;if(!v){delNote(nid,el.closest(".fnote"));return}

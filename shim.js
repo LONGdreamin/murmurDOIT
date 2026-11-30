@@ -19,9 +19,9 @@
       else{const v=view(l.coll);l.cb({docs:Object.keys(v).map(id=>({id,data:()=>clone(v[id])})),metadata:{fromCache:!fresh,hasPendingWrites:Object.keys(queue).length>0}})}}catch(e){console.error(e)}})}
   let pulling=false;
   async function pull(){if(pulling||!cfg())return;pulling=true;
-    try{const r=await call({action:"all",rev:fresh?store.rev:""});fresh=true;
+    try{const r=await call({action:"all",rev:fresh?store.rev:""});fresh=true;kf=0;
       if(!r.same){store={rev:r.rev,docs:r.docs};ls.set(CACHE_K,store)}emit()}
-    catch(e){if(e.code==="bad_key")showSetup("密鑰錯誤，請重新設定");L.forEach(l=>l.err&&l.err(e))}
+    catch(e){if(e.code==="bad_key")keyFail();L.forEach(l=>l.err&&l.err(e))}
     finally{pulling=false}}
   let flushing=false,ft=null,backoff=1500;
   function sched(ms){clearTimeout(ft);ft=setTimeout(flush,ms)}
@@ -32,7 +32,9 @@
       store.rev=r.rev;ls.set(CACHE_K,store);ls.set(Q_K,queue);backoff=1500;flushing=false;
       writes.forEach(w=>{const p=pend[w.coll+"/"+w.id];if(p&&!queue[w.coll+"/"+w.id]){p.forEach(f=>f[0]());delete pend[w.coll+"/"+w.id]}});
       if(Object.keys(queue).length)sched(300);else emit()}
-    catch(e){flushing=false;if(e.code==="bad_key"){showSetup("密鑰錯誤，請重新設定");return}backoff=Math.min(backoff*2,60000);sched(backoff)}}
+    catch(e){flushing=false;if(e.code==="bad_key"){keyFail();return}backoff=Math.min(backoff*2,60000);sched(backoff)}}
+  let kf=0;async function keyFail(){if(++kf<3){setTimeout(()=>{pull();flush()},2000);return}showSetup("密鑰錯誤，請重新設定")}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   const pend={};
   function put(coll,id,data){const k=coll+"/"+id;queue[k]=data===null?null:clone(data);ls.set(Q_K,queue);emit();sched(400);
     return new Promise(res=>{(pend[k]=pend[k]||[]).push([res])})}
