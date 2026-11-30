@@ -9,9 +9,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="作戰板">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<style>html,body{margin:0;padding:0}body{background:#F6EEE6;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}@media (prefers-color-scheme:dark){body{background:#1E1714}}</style>
+<style>html,body{margin:0;padding:0}body{background:#F6EEE6;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}@media (prefers-color-scheme:dark){body{background:#14161B}}</style>
 <title>LONGdreamin 作戰板</title>
-<meta name="theme-color" content="#F6EEE6">
+<meta name="theme-color" content="#F6EEE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14161B" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
@@ -29,23 +30,23 @@
   --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#1E1815; --surface:#2A221E; --surface-2:#342A25; --line:#45372F;
-  --fg:#F2E6DC; --muted:#B39D90; --accent:#E57A50; --accent-ink:#1E1815;
-  --q1:#F2735E; --q1-bg:#3F231E; --q2:#F39A45; --q2-bg:#3D2A1A; --q3:#E0C054; --q3-bg:#373019; --q4:#B5A99F; --q4-bg:#332D29;
-  --ok:#7FC492; --ok-bg:#20352A; --late:#FF7A66;
-  --h0:#342A25; --h1:#264A33; --h2:#2F6B44; --h3:#4C9A63; --h4:#7FC992;
-  --p1:#93B4E6; --p1-bg:#23314A; --p2:#C6A2E8; --p2-bg:#33284A; --p3:#EE9BBE; --p3-bg:#45263A;
-  --p4:#7FCBCB; --p4-bg:#1F3A3A; --p5:#D9AE85; --p5-bg:#3D2F22; --p6:#AEB8C6; --p6-bg:#2D323A;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}}
+  --bg:#14161B; --surface:#1C1F26; --surface-2:#262A33; --line:#30353F;
+  --fg:#ECE8E3; --muted:#9C9FA8; --accent:#F0A46C; --accent-ink:#1A1410;
+  --q1:#FF8A7A; --q1-bg:#3A2327; --q2:#F5B25C; --q2-bg:#3A2E1D; --q3:#E3CB66; --q3-bg:#33301D; --q4:#A6ABB6; --q4-bg:#2A2E37;
+  --ok:#7DD3A0; --ok-bg:#1D3328; --late:#FF8A7A;
+  --h0:#262A33; --h1:#1F3B2E; --h2:#285C42; --h3:#3F8E62; --h4:#7DD3A0;
+  --p1:#8FB6FF; --p1-bg:#1F2A45; --p2:#C3A6FF; --p2-bg:#2C2447; --p3:#FF9CC4; --p3-bg:#40243A;
+  --p4:#6FD6D0; --p4-bg:#173836; --p5:#E6B489; --p5-bg:#3A2C20; --p6:#B4BECC; --p6-bg:#2A303A;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.7); color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#1E1815; --surface:#2A221E; --surface-2:#342A25; --line:#45372F;
-  --fg:#F2E6DC; --muted:#B39D90; --accent:#E57A50; --accent-ink:#1E1815;
-  --q1:#F2735E; --q1-bg:#3F231E; --q2:#F39A45; --q2-bg:#3D2A1A; --q3:#E0C054; --q3-bg:#373019; --q4:#B5A99F; --q4-bg:#332D29;
-  --ok:#7FC492; --ok-bg:#20352A; --late:#FF7A66;
-  --h0:#342A25; --h1:#264A33; --h2:#2F6B44; --h3:#4C9A63; --h4:#7FC992;
-  --p1:#93B4E6; --p1-bg:#23314A; --p2:#C6A2E8; --p2-bg:#33284A; --p3:#EE9BBE; --p3-bg:#45263A;
-  --p4:#7FCBCB; --p4-bg:#1F3A3A; --p5:#D9AE85; --p5-bg:#3D2F22; --p6:#AEB8C6; --p6-bg:#2D323A;
-  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.6); color-scheme:dark}
+  --bg:#14161B; --surface:#1C1F26; --surface-2:#262A33; --line:#30353F;
+  --fg:#ECE8E3; --muted:#9C9FA8; --accent:#F0A46C; --accent-ink:#1A1410;
+  --q1:#FF8A7A; --q1-bg:#3A2327; --q2:#F5B25C; --q2-bg:#3A2E1D; --q3:#E3CB66; --q3-bg:#33301D; --q4:#A6ABB6; --q4-bg:#2A2E37;
+  --ok:#7DD3A0; --ok-bg:#1D3328; --late:#FF8A7A;
+  --h0:#262A33; --h1:#1F3B2E; --h2:#285C42; --h3:#3F8E62; --h4:#7DD3A0;
+  --p1:#8FB6FF; --p1-bg:#1F2A45; --p2:#C3A6FF; --p2-bg:#2C2447; --p3:#FF9CC4; --p3-bg:#40243A;
+  --p4:#6FD6D0; --p4-bg:#173836; --p5:#E6B489; --p5-bg:#3A2C20; --p6:#B4BECC; --p6-bg:#2A303A;
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.7); color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.55;
@@ -256,7 +257,7 @@ h2{margin:0;font-size:13px;letter-spacing:.14em;color:var(--muted);font-weight:7
 .ptog[aria-pressed="true"] i{background:var(--p6-bg)}
 .ptog[aria-pressed="true"] i::after{left:14px;background:var(--p6)}
 .more{font-size:10.5px;color:var(--muted);padding-left:4px}
-@media (max-width:640px){.cell{padding:3px}.wk{grid-template-rows:26px repeat(3,6px) 13px 3px;row-gap:3px}.bar,.bar.tm{height:6px;line-height:6px;font-size:0;padding:0;margin:0 2px;border-radius:3px;background:var(--cc);opacity:.85}.bar.tm::before{display:none}.bar.px{background:transparent;box-shadow:inset 0 0 0 1px var(--cc)}.bar .shi{display:none}.more{font-size:9.5px;padding:0 0 0 3px}}
+@media (max-width:640px){.cell{padding:2px}.wk{grid-template-rows:24px repeat(3,15px) 12px 2px;row-gap:2px}.bar,.bar.tm{height:15px;line-height:15px;font-size:10px;padding:0 2px;margin:0 1px;border-radius:3px;letter-spacing:-.02em;text-overflow:clip;background:var(--cb)}.bar.tm::before{display:none}.bar.cl{margin-left:0}.bar.cr{margin-right:0}.bar .shi,.bar .btm{display:none}.more{font-size:9.5px;padding:0 0 0 2px}}
 .det-tags .cchip,.det-tags .stc{font-size:14px;line-height:1.5;padding:3px 12px;border-radius:999px}
 .gsync{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .gsync .shi{color:var(--p1)}
@@ -579,7 +580,7 @@ footer{font-size:12px;color:var(--muted);text-align:center}
 <div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="shim.js?v=2"></script>
+<script src="shim.js?v=3"></script>
 <script>
 const Q={1:{tag:"!!!",name:"立刻做",hint:"重要 × 緊急：今天要處理掉"},
          2:{tag:"!!",name:"排進行程",hint:"重要 × 不緊急：給它一個時段"},
@@ -947,7 +948,7 @@ function renderCal(){
       if(l<0){for(let j=g.a;j<=g.b;j++)more[j]++;return}
       for(let j=g.a;j<=g.b;j++)lanes[l].push(j);
       const x=g.x,multi=g.b>g.a||g.cl||g.cr,timed=!x.all&&!multi&&x.time;
-      bars+=`<button type="button" class="bar${timed?" tm":""}${g.cl?" cl":""}${g.cr?" cr":""}${x.x?" x":""}${x.st==="plan"?" pl":""}${x.px?" px":""}" style="grid-column:${g.a+1}/${g.b+2};grid-row:${l+2};${catVars(x.cat)}"${itemAttr(x).replace(' tabindex="0" role="button"',"")} title="${esc(x.title)}">${x.sh?SH_I:""}${x.kind==="dl"?"⚑":""}${timed?esc(x.time)+" ":""}${esc(x.title)}</button>`});
+      bars+=`<button type="button" class="bar${timed?" tm":""}${g.cl?" cl":""}${g.cr?" cr":""}${x.x?" x":""}${x.st==="plan"?" pl":""}${x.px?" px":""}" style="grid-column:${g.a+1}/${g.b+2};grid-row:${l+2};${catVars(x.cat)}"${itemAttr(x).replace(' tabindex="0" role="button"',"")} title="${esc(x.title)}">${x.sh?SH_I:""}${x.kind==="dl"?"⚑":""}${timed?`<span class="btm">${esc(x.time)} </span>`:""}${esc(x.title)}</button>`});
     h+=`<div class="wk">${days.map((d,i)=>{const k=keys[i],hol=per[i].some(x=>x.cat==="假日");
       return `<button type="button" class="cell${d.getMonth()!==calM?" out":""}${k===today?" today":""}${k===calSel?" sel":""}" style="grid-column:${i+1}" data-day="${k}" aria-label="${d.getMonth()+1}月${d.getDate()}日，${per[i].length} 筆"><span class="dn${hol||d.getDay()===0||d.getDay()===6?" hol":""}">${d.getDate()}</span></button>`}).join("")}${bars}${more.map((n,i)=>n?`<span class="more" style="grid-column:${i+1}">+${n}</span>`:"").join("")}</div>`;prevLane=nextLane}
   $("#calgrid").innerHTML=h;
