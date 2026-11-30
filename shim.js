@@ -50,22 +50,26 @@
   window.gasPull=pull;
 
   /* ---- 設定畫面 ---- */
-  function showSetup(msg){if(document.getElementById("gas-setup"))return;const c=cfg()||{};
+  function showSetup(msg){if(document.getElementById("gas-setup"))return;const c=cfg()||{};document.documentElement.classList.add("gas-lock");
     const w=document.createElement("div");w.id="gas-setup";
-    w.innerHTML=`<form><h2>連接你的資料</h2>${msg?`<p class="gerr">${msg}</p>`:""}
+    w.innerHTML=`<form><div class="glogo"><svg viewBox="0 0 40 40" width="44" height="44"><rect width="40" height="40" rx="10" fill="#C2572F"/><circle cx="20" cy="20" r="11" fill="none" stroke="#FFFBF7" stroke-width="2.4"/><path d="M15 20.3l3.6 3.8 6.6-7.6" fill="none" stroke="#FFFBF7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>連接你的資料</h2>${msg?`<p class="gerr">${msg}</p>`:""}
       <label>網頁應用程式網址<input name="url" type="url" required placeholder="https://script.google.com/macros/s/…/exec" value="${c.url||""}"></label>
       <label>密鑰<input name="key" required autocomplete="off" value="${c.key||""}"></label>
       <p class="gerr" id="gas-err" hidden></p>
       <div class="gbtns">${cfg()?`<button type="button" id="gas-x">取消</button>`:""}<button type="submit">連線</button></div></form>`;
     document.body.appendChild(w);
-    const f=w.querySelector("form");w.querySelector("#gas-x")?.addEventListener("click",()=>w.remove());
+    const f=w.querySelector("form");w.querySelector("#gas-x")?.addEventListener("click",()=>{w.remove();document.documentElement.classList.remove("gas-lock")});
     f.onsubmit=async e=>{e.preventDefault();const url=f.url.value.trim(),key=f.key.value.trim(),b=f.querySelector("[type=submit]"),er=w.querySelector("#gas-err");
       b.disabled=true;b.textContent="連線中…";er.hidden=true;
-      try{const r=await fetch(url,{method:"POST",body:JSON.stringify({action:"ping",key}),redirect:"follow"});const j=await r.json();if(!j.ok)throw new Error(j.error||"失敗");
+      if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)){er.textContent="網址格式不對：要是 https://script.google.com/macros/s/……/exec（部署後「網頁應用程式」那一欄的網址）";er.hidden=false;b.disabled=false;b.textContent="連線";return}
+      try{let j;try{const r=await fetch(url+"?action=ping&key="+encodeURIComponent(key),{redirect:"follow"});j=await r.json()}catch(x){throw new Error("連不到後端。請確認部署時「誰可以存取」選的是「所有人」，不是「擁有 Google 帳戶的所有人」")}
+        if(!j.ok)throw new Error(j.code==="bad_key"?"密鑰不對，請到 Apps Script「專案設定 → 指令碼屬性」複製 KEY 的值":(j.error||"失敗"));
         ls.set(CFG_K,{url,key});localStorage.removeItem(CACHE_K);location.reload()}
-      catch(err){er.textContent="連不上："+(err.message||err);er.hidden=false;b.disabled=false;b.textContent="連線"}}}
+      catch(err){er.textContent=(err.message||err);er.hidden=false;b.disabled=false;b.textContent="連線"}}}
   window.showSetup=showSetup;
-  const st=document.createElement("style");st.textContent=`#gas-setup{position:fixed;inset:0;z-index:999;background:rgba(40,28,22,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+  const st=document.createElement("style");st.textContent=`html.gas-lock body>*:not(#gas-setup){display:none!important}html.gas-lock body{overflow:hidden}
+#gas-setup .glogo{display:flex;justify-content:center}#gas-setup h2{text-align:center;color:var(--fg,#3a2a24)!important;letter-spacing:0!important}
+#gas-setup{position:fixed;inset:0;z-index:999;background:var(--bg,#F6EEE6);display:flex;align-items:center;justify-content:center;padding:16px}
 #gas-setup form{background:var(--surface,#fffbf7);color:var(--fg,#3a2a24);border-radius:16px;padding:22px;width:100%;max-width:420px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 #gas-setup h2{margin:0;font-size:20px}#gas-setup label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--muted,#8a7266)}
 #gas-setup input{font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#e4d3c3);background:var(--bg,#f6eee6);color:inherit}
