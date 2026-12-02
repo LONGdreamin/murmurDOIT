@@ -1,0 +1,148 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>今日焦點小工具</title>
+<style>body{margin:0;font-family:-apple-system,"Noto Sans TC",sans-serif;background:#F6EEE6;color:#3A2A24;padding:20px 16px 40px}@media (prefers-color-scheme:dark){body{background:#14161B;color:#ECE8E3}textarea{background:#1C1F26!important;color:#ECE8E3!important;border-color:#30353F!important}}
+h1{font-size:20px;margin:0 0 12px}button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:12px;padding:14px;width:100%;background:#C2572F;color:#fff}@media (prefers-color-scheme:dark){button{background:#F0A46C;color:#1A1410}}
+textarea{width:100%;box-sizing:border-box;height:50vh;margin-top:12px;font:12px/1.4 ui-monospace,monospace;border:1px solid #E4D3C3;border-radius:12px;padding:10px;background:#FFFBF7;color:#3A2A24}</style></head><body>
+<h1>今日焦點小工具</h1><button id="b">複製程式碼</button><textarea id="c" readonly>// LONGdreamin 作戰板｜今日焦點 桌面小工具（Scriptable）
+// 第一次在 Scriptable 裡按 ▶ 執行，會請你貼上「網址」和「密鑰」（跟作戰板一樣），之後就不用再輸入。
+// 要重新設定：在 Scriptable 裡執行這個腳本，選「重新設定」。
+
+const APP_URL = &quot;https://longdreamin.github.io/murmurDOIT/&quot;;
+const KC = &quot;ld.widget.cfg&quot;;
+const fm = FileManager.local();
+const CACHE = fm.joinPath(fm.documentsDirectory(), &quot;ld-focus-cache.json&quot;);
+
+async function askCfg(old) {
+  const a = new Alert();
+  a.title = &quot;連接作戰板&quot;;
+  a.message = &quot;貼上作戰板用的網址（…/exec）和密鑰&quot;;
+  a.addTextField(&quot;網址&quot;, old ? old.url : &quot;&quot;);
+  a.addTextField(&quot;密鑰&quot;, old ? old.key : &quot;&quot;);
+  a.addAction(&quot;儲存&quot;);
+  a.addCancelAction(&quot;取消&quot;);
+  if ((await a.present()) === -1) return null;
+  const c = { url: a.textFieldValue(0).trim(), key: a.textFieldValue(1).trim() };
+  Keychain.set(KC, JSON.stringify(c));
+  return c;
+}
+function getCfg() { return Keychain.contains(KC) ? JSON.parse(Keychain.get(KC)) : null; }
+
+async function load(cfg) {
+  try {
+    const r = new Request(cfg.url + &quot;?action=all&amp;key=&quot; + encodeURIComponent(cfg.key));
+    r.timeoutInterval = 20;
+    const j = await r.loadJSON();
+    if (!j.ok) throw new Error(j.error || &quot;錯誤&quot;);
+    fm.writeString(CACHE, JSON.stringify(j.data.docs));
+    return { docs: j.data.docs, stale: false };
+  } catch (e) {
+    if (fm.fileExists(CACHE)) return { docs: JSON.parse(fm.readString(CACHE)), stale: true };
+    throw e;
+  }
+}
+
+// ---- 跟作戰板相同的「今日焦點」規則 ----
+const pad = n =&gt; String(n).padStart(2, &quot;0&quot;);
+const dayKey = d =&gt; d.getFullYear() + &quot;-&quot; + pad(d.getMonth() + 1) + &quot;-&quot; + pad(d.getDate());
+function focus(docs) {
+  const tasks = docs.tasks || {}, meta = docs.meta || {}, board = meta.board || { order: [], notes: {} };
+  const now = new Date(), today = dayKey(now);
+  const kids = id =&gt; Object.keys(tasks).filter(k =&gt; tasks[k].parent === id);
+  const rootOf = id =&gt; { let t = tasks[id], g = 0; while (t &amp;&amp; t.parent &amp;&amp; tasks[t.parent] &amp;&amp; g++ &lt; 20) { id = t.parent; t = tasks[id]; } return id; };
+  const quadOf = id =&gt; +(tasks[rootOf(id)] || {}).quad || 4;
+  const qual = (id, t) =&gt; t.due ? dayKey(new Date(t.due)) &lt;= today : quadOf(id) === 1;
+  const pool = Object.keys(tasks).filter(id =&gt; { const t = tasks[id]; return !t.hidden &amp;&amp; !t.done &amp;&amp; !kids(id).length &amp;&amp; qual(id, t); })
+    .sort((a, b) =&gt; ((tasks[a].due ? +new Date(tasks[a].due) : 9e15) - (tasks[b].due ? +new Date(tasks[b].due) : 9e15)) || (quadOf(a) - quadOf(b)));
+  const notes = board.notes || {};
+  const set = new Set([...pool.map(id =&gt; &quot;t:&quot; + id), ...Object.keys(notes).map(n =&gt; &quot;n:&quot; + n)]);
+  const ord = (board.order || []).filter(k =&gt; set.has(k)), have = new Set(ord);
+  pool.forEach(id =&gt; { if (!have.has(&quot;t:&quot; + id)) ord.push(&quot;t:&quot; + id); });
+  Object.keys(notes).forEach(n =&gt; { if (!have.has(&quot;n:&quot; + n)) ord.push(&quot;n:&quot; + n); });
+  const doneToday = Object.values(tasks).filter(t =&gt; t.done &amp;&amp; t.doneAt &amp;&amp; dayKey(new Date(t.doneAt)) === today).length;
+  return {
+    doneToday,
+    items: ord.map(k =&gt; {
+      if (k.startsWith(&quot;n:&quot;)) return { note: true, title: notes[k.slice(2)].text };
+      const t = tasks[k.slice(2)], d = t.due ? new Date(t.due) : null;
+      let when = &quot;&quot;, late = false;
+      if (d) { late = d &lt; now; when = (dayKey(d) === today ? &quot;&quot; : (d.getMonth() + 1) + &quot;/&quot; + d.getDate() + &quot; &quot;) + pad(d.getHours()) + &quot;:&quot; + pad(d.getMinutes()); }
+      return { note: false, title: t.title, when, late, q: quadOf(k.slice(2)) };
+    })
+  };
+}
+
+// ---- 畫面 ----
+const C = {
+  bg: Color.dynamic(new Color(&quot;#FFFBF7&quot;), new Color(&quot;#1C1F26&quot;)),
+  fg: Color.dynamic(new Color(&quot;#3A2A24&quot;), new Color(&quot;#ECE8E3&quot;)),
+  muted: Color.dynamic(new Color(&quot;#8A7266&quot;), new Color(&quot;#9C9FA8&quot;)),
+  accent: Color.dynamic(new Color(&quot;#C2572F&quot;), new Color(&quot;#F0A46C&quot;)),
+  late: Color.dynamic(new Color(&quot;#C0392B&quot;), new Color(&quot;#FF8A7A&quot;)),
+  q: { 1: Color.dynamic(new Color(&quot;#C0392B&quot;), new Color(&quot;#FF8A7A&quot;)), 2: Color.dynamic(new Color(&quot;#C98A1B&quot;), new Color(&quot;#F5B25C&quot;)), 3: Color.dynamic(new Color(&quot;#A88B1A&quot;), new Color(&quot;#E3CB66&quot;)), 4: Color.dynamic(new Color(&quot;#8A7266&quot;), new Color(&quot;#A6ABB6&quot;)) }
+};
+
+function build(data, stale, family) {
+  const w = new ListWidget();
+  w.backgroundColor = C.bg;
+  w.url = APP_URL;
+  w.setPadding(14, 14, 12, 14);
+  w.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000);
+  const max = family === &quot;large&quot; ? 11 : family === &quot;small&quot; ? 4 : 5;
+  const small = family === &quot;small&quot;;
+
+  const h = w.addStack(); h.centerAlignContent();
+  const t = h.addText(&quot;今日焦點&quot;); t.font = Font.boldSystemFont(small ? 13 : 14); t.textColor = C.accent;
+  h.addSpacer();
+  const left = data.items.filter(i =&gt; !i.note).length;
+  const s = h.addText((stale ? &quot;⚠︎ &quot; : &quot;&quot;) + (small ? left + &quot; 件&quot; : &quot;剩 &quot; + left + &quot; 件・完成 &quot; + data.doneToday)); s.font = Font.mediumSystemFont(11); s.textColor = C.muted;
+  w.addSpacer(6);
+
+  if (!data.items.length) {
+    w.addSpacer();
+    const e = w.addText(&quot;今天沒有急件 ✓&quot;); e.font = Font.mediumSystemFont(13); e.textColor = C.muted;
+    w.addSpacer();
+    return w;
+  }
+  let n = 0;
+  data.items.slice(0, max).forEach(it =&gt; {
+    const r = w.addStack(); r.centerAlignContent(); r.spacing = 6;
+    if (it.note) { const d = r.addText(&quot;•&quot;); d.font = Font.boldSystemFont(13); d.textColor = C.accent; }
+    else { n++; const d = r.addText(String(n)); d.font = Font.boldMonospacedSystemFont(12); d.textColor = C.q[it.q] || C.muted; }
+    const tt = r.addText(it.title); tt.font = Font.systemFont(small ? 12 : 13); tt.textColor = C.fg; tt.lineLimit = 1;
+    if (!small &amp;&amp; it.when) { r.addSpacer(); const wt = r.addText(it.when); wt.font = Font.mediumMonospacedSystemFont(11); wt.textColor = it.late ? C.late : C.muted; }
+    w.addSpacer(small ? 3 : 4);
+  });
+  if (data.items.length &gt; max) { const m = w.addText(&quot;+&quot; + (data.items.length - max) + &quot; 項&quot;); m.font = Font.systemFont(11); m.textColor = C.muted; }
+  w.addSpacer();
+  return w;
+}
+
+function errWidget(msg) {
+  const w = new ListWidget(); w.backgroundColor = C.bg; w.url = APP_URL;
+  const t = w.addText(&quot;今日焦點&quot;); t.font = Font.boldSystemFont(14); t.textColor = C.accent;
+  w.addSpacer(6);
+  const m = w.addText(msg); m.font = Font.systemFont(12); m.textColor = C.muted;
+  return w;
+}
+
+// ---- 執行 ----
+let cfg = getCfg();
+if (config.runsInApp) {
+  if (cfg) {
+    const a = new Alert(); a.title = &quot;今日焦點&quot;;
+    a.addAction(&quot;預覽小工具&quot;); a.addAction(&quot;重新設定&quot;); a.addCancelAction(&quot;取消&quot;);
+    const i = await a.present();
+    if (i === 1) cfg = await askCfg(cfg);
+    if (i === -1) { Script.complete(); return; }
+  } else cfg = await askCfg(null);
+}
+let widget;
+if (!cfg) widget = errWidget(&quot;請先打開 Scriptable 執行一次這個腳本，貼上網址和密鑰&quot;);
+else {
+  try { const r = await load(cfg); widget = build(focus(r.docs), r.stale, config.widgetFamily || &quot;medium&quot;); }
+  catch (e) { widget = errWidget(&quot;連不上作戰板：&quot; + e.message); }
+}
+if (config.runsInWidget) Script.setWidget(widget);
+else await widget.presentMedium();
+Script.complete();
+</textarea>
+<script>document.getElementById("b").onclick=async()=>{const t=document.getElementById("c");try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand("copy")}const b=document.getElementById("b");b.textContent="已複製 ✓";setTimeout(()=>b.textContent="複製程式碼",2000)}</script></body></html>
