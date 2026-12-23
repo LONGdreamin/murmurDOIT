@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>html,body{margin:0;padding:0}</style>
-<title>LONGdreamin 作戰板</title>
+<title>作戰板</title>
 <meta name="theme-color" content="#F6EEE6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14161B" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,7 @@
 /* Layout: sticky header → 今日焦點 → 行程（直式日期）→ 2×2 四象限 → 完成紀錄（熱度圖＋里程碑）→ 已完成 */
 :root{
   --bg:#F6EEE6; --surface:#FFFBF7; --surface-2:#F0E4D8; --line:#E4D3C3;
-  --fg:#3A2A24; --muted:#8A7266; --accent:#C2572F; --accent-ink:#fff;
+  --fg:#3A2A24; --muted:#7A6358; --xp:#8A5A00; --xpf:#E3A33C; --hud:#3A2A24; --accent:#C2572F; --accent-ink:#fff;
   --q1:#C8392B; --q1-bg:#FBE3DE; --q2:#DB7414; --q2-bg:#FCEAD8;
   --q3:#B08B12; --q3-bg:#F6EFCF; --q4:#857A72; --q4-bg:#EEE8E3;
   --ok:#3E8452; --ok-bg:#DFF0E3; --late:#C8392B;
@@ -24,7 +24,7 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#14161B; --surface:#1C1F26; --surface-2:#262A33; --line:#30353F;
-  --fg:#ECE8E3; --muted:#9C9FA8; --accent:#F0A46C; --accent-ink:#1A1410;
+  --fg:#ECE8E3; --muted:#9C9FA8; --xp:#F5C86C; --xpf:#F5C86C; --hud:#242833; --accent:#F0A46C; --accent-ink:#1A1410;
   --q1:#FF8A7A; --q1-bg:#3A2327; --q2:#F5B25C; --q2-bg:#3A2E1D; --q3:#E3CB66; --q3-bg:#33301D; --q4:#A6ABB6; --q4-bg:#2A2E37;
   --ok:#7DD3A0; --ok-bg:#1D3328; --late:#FF8A7A;
   --h0:#262A33; --h1:#1F3B2E; --h2:#285C42; --h3:#3F8E62; --h4:#7DD3A0;
@@ -33,7 +33,7 @@
   --shadow:0 1px 2px rgba(0,0,0,.35),0 10px 28px -14px rgba(0,0,0,.7); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#14161B; --surface:#1C1F26; --surface-2:#262A33; --line:#30353F;
-  --fg:#ECE8E3; --muted:#9C9FA8; --accent:#F0A46C; --accent-ink:#1A1410;
+  --fg:#ECE8E3; --muted:#9C9FA8; --xp:#F5C86C; --xpf:#F5C86C; --hud:#242833; --accent:#F0A46C; --accent-ink:#1A1410;
   --q1:#FF8A7A; --q1-bg:#3A2327; --q2:#F5B25C; --q2-bg:#3A2E1D; --q3:#E3CB66; --q3-bg:#33301D; --q4:#A6ABB6; --q4-bg:#2A2E37;
   --ok:#7DD3A0; --ok-bg:#1D3328; --late:#FF8A7A;
   --h0:#262A33; --h1:#1F3B2E; --h2:#285C42; --h3:#3F8E62; --h4:#7DD3A0;
@@ -506,26 +506,111 @@ details.donebox li button{margin-left:auto;border:0;background:none;color:var(--
   @keyframes fly{to{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
 }
 @media (prefers-reduced-motion:reduce){.spark{display:none}}
-footer{font-size:12px;color:var(--muted);text-align:center}
+/* ========== 冒險日誌 ========== */
+.plist .addsub{display:none}.plist .task{grid-template-columns:4px 26px 1fr}.plist .task>.body{padding-right:48px}.plist .row2>.xp{position:absolute;right:14px;top:10px}.qlist .row2>.xp{top:13px}
+.qmore{border:0;background:none;min-height:40px;padding:0 0 0 34px;color:var(--accent);font-weight:700;font-size:13px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+body{padding-bottom:104px}
+.wrap{padding-top:16px;gap:16px}.view{gap:16px}
+header.hud{position:static;border:0;padding:0;background:none;display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center}
+.lvring{position:relative;width:56px;height:56px;border:0;background:none;padding:0}
+.lvring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.lvring circle{fill:none;stroke:var(--surface-2);stroke-width:5}
+.lvring .arc{stroke:var(--accent);stroke-linecap:round;transition:stroke-dasharray .7s cubic-bezier(.3,.8,.3,1)}
+.lvring b{position:absolute;inset:9px;border-radius:50%;background:var(--hud);color:#FFC79C;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900}
+.who{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline;min-width:0}
+.who strong{font-size:20px;font-weight:900;line-height:1.3}.who span{font-size:13px;color:var(--muted)}.who .xpn{grid-column:1/-1;font-size:12.500px}
+.flame{display:inline-flex;align-items:center;gap:4px;padding:7px 12px 7px 9px;border-radius:999px;background:var(--q2-bg);color:var(--q1);font-weight:900;font-size:15px;white-space:nowrap}
+.flame svg{width:18px;height:18px;fill:currentColor}.flame.cold{background:var(--surface-2);color:var(--muted)}
+.daily{display:grid;grid-template-columns:1fr 76px;gap:14px;align-items:center;background:var(--surface);border-radius:18px;padding:12px 12px 12px 16px}
+.dh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.dh h2{font-size:16px;letter-spacing:0;color:var(--fg);font-weight:900}.dh span{font-size:13px;color:var(--muted)}.dh b{font-size:20px;color:var(--fg);font-weight:900}
+.segs{display:flex;gap:5px}.segs i{flex:1;height:10px;border-radius:3px;background:var(--surface-2)}.segs i.on{background:var(--xpf)}
+.chest{border:0;background:none;padding:2px 0;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;font-weight:700;color:var(--muted);min-height:64px;justify-content:center;border-radius:12px}
+.chest svg{width:50px;height:46px;overflow:visible}
+.chest .lid path,.chest .box{fill:var(--surface-2);stroke:var(--muted);stroke-width:2.500;stroke-linejoin:round}.chest .lock{fill:var(--surface);stroke:var(--muted);stroke-width:2.500;stroke-linejoin:round}
+.chest .glow{stroke:var(--xpf);stroke-width:3;stroke-linecap:round;fill:none;opacity:0}.chest .lid{transform-origin:6px 24px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.chest.ready{color:var(--accent)}.chest.ready .lid path{fill:#D9824A}.chest.ready .box{fill:#C2672F}.chest.ready .lock{fill:#FFD98A}.chest.ready path{stroke:#5A2F18}.chest.ready .glow{stroke:var(--xpf);opacity:1}
+.chest.open .lid{transform:rotate(-24deg) translateY(-2px)}.chest.open .lid path,.chest.open .box{fill:var(--q2-bg);stroke:var(--q2)}.chest.open .lock{opacity:0}
+.qtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.qtabs::-webkit-scrollbar{display:none}
+.qtabs button{flex:none;border:0;background:none;min-height:44px;padding:0 12px;font-size:15px;font-weight:700;color:var(--muted);position:relative;display:inline-flex;align-items:center;gap:5px}
+.qtabs i{font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.qtabs [aria-selected=true]{color:var(--fg)}.qtabs [aria-selected=true]::after{content:"";position:absolute;left:12px;right:12px;bottom:4px;height:3px;border-radius:2px;background:var(--accent)}
+.qpane,.qpane .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.sec-head h2{letter-spacing:0;font-size:15px;color:var(--fg)}.ptitle{font-size:22px!important;font-weight:900}
+.quests{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.quest{background:linear-gradient(165deg,color-mix(in srgb,var(--accent) 13%,var(--surface)),var(--surface) 52%);border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));border-radius:20px;padding:14px 16px 12px}
+.qtop{display:flex;align-items:center;gap:8px;font-size:12.500px;flex-wrap:wrap}.qkind{background:var(--accent);color:var(--accent-ink);font-weight:900;border-radius:6px;padding:2px 9px}.qguild{color:var(--muted)}.qtop .due{margin-left:auto;font-size:12.500px}
+.qname{display:flex;gap:10px;align-items:center;margin-top:8px}.qh{border:0;background:none;padding:4px 0;text-align:left;font-size:21px;font-weight:900;line-height:1.35;overflow-wrap:anywhere;flex:1;min-width:0}
+.qname .chk{width:26px;height:26px;flex:none;margin:0}.qnote{margin:2px 0 0;font-size:13px;color:var(--muted);white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.qobj{list-style:none;margin:6px 0 0;padding:0}.qobj li{display:flex;gap:10px;align-items:center;padding-left:calc(var(--dp)*20px + 2px)}
+.qobj .chk{flex:none;margin:0}.qt{border:0;background:none;flex:1;min-width:0;min-height:40px;padding:4px 0;text-align:left;display:flex;align-items:center;gap:8px;justify-content:space-between}.qt span{overflow-wrap:anywhere}
+.qt small{flex:none;font-size:12px;color:var(--muted)}.qt small.late,.qt small.today{color:var(--late);font-weight:700}
+.qd .qt span,.qdone .qh{text-decoration:line-through;color:var(--muted)}
+.qfoot{display:flex;align-items:center;gap:10px;margin-top:8px}.qbar{display:block;flex:1;height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}.qbar b{display:block;height:100%;border-radius:4px;background:var(--accent)}
+.qn{font-size:12.500px;color:var(--muted)}.xp{font-weight:900;color:var(--xp);font-size:13px;white-space:nowrap}.quest .qfoot .xp{font-size:15px}
+.qadd{border:1px dashed var(--line);background:none;border-radius:10px;width:36px;height:36px;color:var(--muted);font-weight:700;padding:0;position:relative}.qadd::after{content:"";position:absolute;inset:-4px}
+.chk::after{content:"";position:absolute;inset:-9px}
+.fcard{grid-template-columns:18px 24px 1fr auto;gap:12px;padding:11px 16px 11px 8px}
+.fnote .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);justify-self:center}.fnote .ntext{grid-column:3/-1}
+.fcard.done .xp,.task.done>.body .xp{opacity:.55}
+.fadd{grid-template-columns:18px 24px 1fr;gap:12px;padding:8px 16px 10px 8px}
+.fcard .d .tag{font-size:10.500px;padding:0 6px}
+.qlist{padding:0}.qlist .task{padding:11px 12px 11px 4px;border-color:transparent;border-radius:14px}.qlist .row2 .proj{display:inline}
+.addev.mini{padding:4px 12px;font-size:13px;min-height:32px}
+.glv{font-size:12px;font-weight:900;color:var(--pc);background:var(--pb);border-radius:6px;padding:1px 8px}
+.bnav{position:fixed;inset:auto 0 0;z-index:20;height:64px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;justify-content:center;align-items:center}
+.bnav button{border:0;background:none;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.500px;font-weight:500;color:var(--muted);padding:0}
+.bnav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bnav [aria-current=page]{color:var(--accent);font-weight:700}
+.bnav .plus{justify-self:center;width:54px;height:54px;border-radius:18px;background:var(--accent);color:var(--accent-ink)}.bnav .plus svg{stroke-width:2.600}.bnav .plus:active{transform:scale(.93)}
+.toast{bottom:80px;z-index:65}
+.fxp{position:fixed;z-index:70;pointer-events:none;font-weight:900;font-size:19px;color:var(--xp);background:var(--bg);border-radius:999px;padding:1px 10px;opacity:0}
+#tracked:empty{display:none}
+.lvup{position:fixed;inset:0;z-index:80;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:24px}
+.lvbox{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}.lvbox h2{font-size:30px;font-weight:900;letter-spacing:0;color:var(--fg)}.lvbox p{margin:0 0 18px;font-size:16px;color:var(--muted)}.lvbox .btn{min-height:48px;padding:0 28px}
+.medal{position:relative;width:180px;height:180px}.medal svg{width:100%;height:100%}.medal path{stroke:var(--xpf);stroke-width:5;stroke-linecap:round}.medal circle{fill:var(--hud);stroke:var(--accent);stroke-width:6}.medal b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:900;color:#FFC79C}
+.sheetcard{background:var(--hud);color:#F6EDE4;border-radius:22px;padding:20px;display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center}
+.mel{display:flex;align-items:baseline;gap:3px}.mel b{font-size:68px;font-weight:900;line-height:1;color:#FFC79C}.mel span{font-size:15px;color:#D5C8BE}
+.mer h2{font-size:22px;letter-spacing:0;color:inherit;font-weight:900}.mer p{margin:0 0 8px;font-size:14px;color:#FFC79C;font-weight:700}.mer small{display:block;margin-top:7px;font-size:12.500px;color:#D5C8BE}.mer .qbar{background:rgba(255,255,255,.16);height:10px}.mer .qbar b{background:#F5C86C}
+.rules{grid-column:1/-1;margin:0;display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}.rules div{display:flex;gap:6px;font-size:13px}.rules dt{color:#D5C8BE}.rules dd{margin:0;font-weight:900;color:#F5C86C}
+#sync{border:0;align-self:center;min-height:36px;cursor:pointer}
+@media (min-width:760px){.bnav{grid-template-columns:120px 120px 84px 120px 120px}.wrap{padding-top:24px}.qtabs{margin-inline:0;padding-inline:0}}
+@media (min-width:980px){.qpane.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;align-items:start}.qpane.two[hidden]{display:none}.qlist{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-items:start}}
+@media (prefers-reduced-motion:no-preference){
+  .fxp{animation:fxp 1.050s cubic-bezier(.2,.8,.3,1)}@keyframes fxp{0%{opacity:0;transform:translateY(8px) scale(.8)}20%{opacity:1;transform:translateY(-10px) scale(1.080)}75%{opacity:1}100%{opacity:0;transform:translateY(-46px)}}
+  .chest.ready svg{animation:cw 1.800s ease-in-out infinite}@keyframes cw{0%,70%,100%{transform:none}76%{transform:rotate(-5deg)}84%{transform:rotate(5deg)}92%{transform:rotate(-3deg)}}
+  .lvup .medal{animation:md .55s cubic-bezier(.3,1.500,.5,1)}@keyframes md{from{transform:scale(.4) rotate(-25deg);opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){.fxp{opacity:1}.lvring .arc,.chest .lid{transition:none}}
 </style>
 </head><body>
 
 
 <div class="wrap">
-  <header>
-    <div class="brand"><small id="dateline">—</small><h1>今天先做<span>這些</span></h1></div>
-    <div class="hdr-right">
-      <span class="pill" id="sync"><i></i><span>連線中…</span></span>
-      <span class="pill" id="stat">—</span>
-    </div>
+  <h1 class="vh">LONGdreamin 作戰板</h1>
+  <header class="hud" id="hud">
+    <button type="button" class="lvring" data-view="me" aria-label="打開角色頁"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="25"/><circle cx="28" cy="28" r="25" class="arc" id="h-arc" pathLength="100"/></svg><b id="h-lv">1</b></button>
+    <div class="who"><strong>末末</strong><span id="h-title"></span><span class="xpn" id="h-xp"></span></div>
+    <span class="flame" id="h-streak"></span>
   </header>
-  <nav class="vtabs" role="tablist" aria-label="切換頁面"><button type="button" role="tab" data-view="home" aria-selected="true">今日總覽</button><button type="button" role="tab" data-view="projects" aria-selected="false">專案分類</button><button type="button" role="tab" data-view="calendar" aria-selected="false">行事曆</button></nav>
   <div class="view" id="v-home">
 
+  <section class="daily" aria-labelledby="h-day">
+    <div class="dl"><div class="dh"><h2 id="h-day">今日任務</h2><span id="dcount"></span></div><div class="segs" id="segs" aria-hidden="true"></div></div>
+    <button type="button" class="chest" id="chest"><svg viewBox="0 0 48 44" aria-hidden="true"><path class="glow" d="M24 2v7M10 7l4 6M38 7l-4 6"/><g class="lid"><path d="M6 24v-4a9 9 0 0 1 9-9h18a9 9 0 0 1 9 9v4z"/></g><path class="box" d="M6 24h36v15a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path class="lock" d="M20 21h8v8h-8z"/></svg><span id="chestt"></span></button>
+  </section>
+
+  <div class="qtabs" role="tablist" aria-label="任務分類" id="qtabs"></div>
+
+  <div class="qpane two" data-pane="today">
+  <div class="col">
+  <div id="tracked"></div>
   <section aria-labelledby="h-focus">
     <div class="sec-head"><h2 id="h-focus">今日焦點</h2><button type="button" id="fclr" title="清空筆記（任務不受影響）"><svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg><span>清空筆記</span></button></div>
     <div class="card"><div id="focus"></div><div class="fadd"><span class="pen" id="fpen"></span><input id="fnin" placeholder="寫下接著要做的事，按 Enter" enterkeyhint="done" autocomplete="off" aria-label="新增筆記"></div></div>
   </section>
+  </div>
 
   <section aria-labelledby="h-ag">
     <div class="sec-head">
@@ -535,9 +620,15 @@ footer{font-size:12px;color:var(--muted);text-align:center}
         <button type="button" data-r="3" aria-pressed="false">未來 3 天</button>
         <button type="button" data-r="7" aria-pressed="false">本週</button>
       </div>
+      <button type="button" class="addev mini" id="agadd">＋ 行程</button>
     </div>
     <div class="card" id="agenda"></div>
   </section>
+  </div>
+  <div class="qpane" data-pane="main" hidden><div class="quests" id="qmain"></div></div>
+  <div class="qpane" data-pane="side" hidden><ul class="plist qlist" id="qside"></ul></div>
+  <div class="qpane" data-pane="late" hidden><ul class="plist qlist" id="qlate"></ul></div>
+  <div class="qpane" data-pane="all" hidden>
 
   <section aria-labelledby="h-mx">
     <div class="sec-head"><h2 id="h-mx">四象限任務</h2><span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="meta">按住 ⋮⋮ 拖動</span><button type="button" class="clearbtn" id="clear">收起已完成</button></span></div>
@@ -545,16 +636,11 @@ footer{font-size:12px;color:var(--muted);text-align:center}
     <div class="matrix" id="matrix"></div>
   </section>
 
-  <section aria-labelledby="h-win">
-    <div class="sec-head"><h2 id="h-win">完成紀錄</h2><span class="meta">每打一個勾都算數</span></div>
-    <div class="card win" id="win"></div>
-  </section>
-
-  <details class="donebox" id="donebox"><summary>已完成 0 件</summary><ul id="donelist"></ul></details>
+  </div>
   </div>
   <div class="view" id="v-proj" hidden>
     <section aria-labelledby="h-proj">
-      <div class="sec-head"><h2 id="h-proj">專案分類</h2><span class="meta">每個專案目前的任務編排；代購另外附上吃吃谷系統進度</span></div>
+      <div class="sec-head"><h2 id="h-proj" class="ptitle">公會</h2></div>
       <div class="pgrid" id="pgrid"></div>
     </section>
   </div>
@@ -569,10 +655,25 @@ footer{font-size:12px;color:var(--muted);text-align:center}
       <div class="catcals" id="catcals"></div>
     </section>
   </div>
-  <footer>手機、電腦打開同一個連結即同步；離線時顯示上次的資料。</footer>
+  <div class="view" id="v-me" hidden>
+    <section class="sheetcard" id="mecard" aria-label="角色"></section>
+    <section aria-labelledby="h-win">
+      <div class="sec-head"><h2 id="h-win">完成紀錄</h2></div>
+      <div class="card win" id="win"></div>
+    </section>
+    <details class="donebox" id="donebox"><summary>已完成 0 件</summary><ul id="donelist"></ul></details>
+    <button type="button" class="pill" id="sync"><i></i><span>連線中…</span></button>
+  </div>
 </div>
 
-<div class="fabs"><button class="fab alt" id="fabEv" type="button">＋ 新行程</button><button class="fab" id="fab" type="button">＋ 新任務</button></div>
+<nav class="bnav" aria-label="切換頁面">
+  <button type="button" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v16l-7-3-7 3V5a2 2 0 0 1 2-2z"/><path d="M9 8.500h6M9 12.500h4"/></svg>任務</button>
+  <button type="button" data-view="projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.500-3.300 7.700-8 9-4.700-1.300-8-4.500-8-9V6z"/></svg>公會</button>
+  <button type="button" class="plus" id="fab" aria-label="新任務"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" data-view="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.500"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>行事曆</button>
+  <button type="button" data-view="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>角色</button>
+</nav>
+<div class="lvup" id="lvup" role="dialog" aria-modal="true" aria-label="升級" hidden></div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -615,11 +716,12 @@ function ppChip(t){return t&&t.postponed?`<span class="pp" title="已延後 ${t.
 function fmtDue(s){
   const d=parse(s);if(!d||isNaN(d))return {txt:"未設截止",cls:""};
   const now=new Date();
-  if(d<now)return {txt:"逾期 "+(dayKey(d)===dayKey(now)?hm(d):(d.getMonth()+1)+"/"+d.getDate()+" "+hm(d)),cls:"late"};
-  if(dayKey(d)===dayKey(now))return {txt:"今天 "+hm(d),cls:"today"};
+  const h=hm(d)==="23:59"?"":" "+hm(d);   // 沒特別指定時間的（23:59）只顯示日期
+  if(d<now)return {txt:"逾期 "+(dayKey(d)===dayKey(now)?hm(d):(d.getMonth()+1)+"/"+d.getDate()+h),cls:"late"};
+  if(dayKey(d)===dayKey(now))return {txt:"今天"+h,cls:"today"};
   const tm=new Date(now);tm.setDate(now.getDate()+1);
-  if(dayKey(d)===dayKey(tm))return {txt:"明天 "+hm(d),cls:""};
-  return {txt:(d.getMonth()+1)+"/"+d.getDate()+"（"+WK[d.getDay()]+"）"+hm(d),cls:""};
+  if(dayKey(d)===dayKey(tm))return {txt:"明天"+h,cls:""};
+  return {txt:(d.getMonth()+1)+"/"+d.getDate()+"（"+WK[d.getDay()]+"）"+h.trim(),cls:""};
 }
 function projCls(p){if(PROJ_FIXED[p])return "p"+PROJ_FIXED[p];let h=0;for(const c of p)h=(h*31+c.charCodeAt(0))>>>0;return "p"+(5+h%2)}
 function projChip(p){return p?`<span class="proj ${projCls(p)}">${esc(p)}</span>`:""}
@@ -644,14 +746,14 @@ function renderFocus(pool){
   tk.forEach(k=>{if(have.has(k))return;const t=tasks[k.slice(2)];const fd=t.done?-1:ord.findIndex(x=>x.startsWith("t:")&&tasks[x.slice(2)]?.done);fd<0?ord.push(k):ord.splice(fd,0,k);have.add(k)});
   Object.keys(board.notes).forEach(n=>{if(!have.has("n:"+n))ord.push("n:"+n)});
   let r=0;const G='<button class="fgrip" type="button" aria-label="拖動">⋮⋮</button>';
-  const html=ord.map(k=>{if(k.startsWith("n:")){const n=board.notes[k.slice(2)];return `<div class="fcard fi fnote" data-k="${k}">${G}<span class="rank">•</span><div class="ntext" data-nid="${k.slice(2)}">${esc(n.text||"")}</div></div>`}
+  const html=ord.map(k=>{if(k.startsWith("n:")){const n=board.notes[k.slice(2)];return `<div class="fcard fi fnote" data-k="${k}">${G}<span class="dot"></span><div class="ntext" data-nid="${k.slice(2)}">${esc(n.text||"")}</div></div>`}
     const id=k.slice(2),t=tasks[id],d=fmtDue(t.due),q=quadOf(id),pn=pathName(id);r++;
-    return `<div class="fcard fi${t.done?" done":""}" data-k="${k}">${G}<span class="rank">${t.done?"✓":r}</span>
+    return `<div class="fcard fi${t.done?" done":""}" data-k="${k}">${G}
       <button class="chk" type="button" role="checkbox" aria-checked="${!!t.done}" data-toggle="${id}" aria-label="完成" style="--qc:var(--q${q})">${CHECK}</button>
       <button class="fbody" type="button" data-edit="${id}"><span class="ln"><span class="t">${esc(t.title)}</span>${projChip(projOf(id))}</span>
-      <span class="d"><span class="due ${d.cls}">${d.txt}</span>${ppChip(t)}${pn.length>1?"屬於 "+esc(pn[0]):""}</span></button>
-      <span class="tag q${q}">${Q[q].tag}</span></div>`}).join("");
-  $("#focus").innerHTML=html||`<div class="empty">今天沒有急件，去 !! 挑一件重要的事做吧。</div>`;
+      <span class="d"><span class="due ${d.cls}">${d.txt}</span><span class="tag q${q}">${Q[q].tag}</span>${ppChip(t)}${pn.length>1?"屬於 "+esc(pn[0]):""}</span></button>
+      ${xpTag(id)}</div>`}).join("");
+  $("#focus").innerHTML=html||`<div class="empty">今天的任務清空了。想多賺一點，去支線挑一件。</div>`;
   const pen=$("#fpen");if(pen&&!pen.firstChild)pen.innerHTML=PEN;
   $("#fclr").hidden=!Object.keys(board.notes).length;
 }
@@ -699,9 +801,9 @@ function askCascade(id,open,rect){
   const f=$("#cc"),close=()=>{s.hidden=true;s.innerHTML=""},upd=()=>{const n=f.querySelectorAll("input:checked").length;$("#cc-ok").textContent=n===open.length?"全部完成":n?`完成 ${n} 件`:"先不完成"};
   upd();f.addEventListener("change",upd);$("#cc-x").onclick=close;s.onclick=e=>{if(e.target===s)close()};
   f.onsubmit=e=>{e.preventDefault();const ids=[...f.querySelectorAll("input:checked")].map(i=>i.value);close();if(!ids.length)return;
-    const stamp=new Date().toISOString();ids.forEach(cid=>{save(cid,{done:true,doneAt:stamp},true);let p=tasks[cid].parent,g=0;while(p&&p!==id&&tasks[p]&&!tasks[p].done&&kids(p).every(([,c])=>c.done)&&g++<20){save(p,{done:true,doneAt:stamp},true);ids.push(p);p=tasks[p].parent}});
+    const stamp=new Date().toISOString(),x0=totalXP(),l0=levelOf(x0).l;ids.forEach(cid=>{save(cid,{done:true,doneAt:stamp},true);let p=tasks[cid].parent,g=0;while(p&&p!==id&&tasks[p]&&!tasks[p].done&&kids(p).every(([,c])=>c.done)&&g++<20){save(p,{done:true,doneAt:stamp},true);ids.push(p);p=tasks[p].parent}});
     if(descLeaves(id).every(([,x])=>x.done))complete(id,rect,ids,stamp);
-    else{render();toast(`已完成 ${ids.length} 件，主任務還有 ${open.length-ids.length} 件未完成`)}}
+    else{render();floatXP(rect,totalXP()-x0);levelCheck(l0);toast(`已完成 ${ids.length} 件，主任務還有 ${open.length-ids.length} 件未完成`)}}
 }
 function leaves(id){const k=kids(id);if(!k.length)return [tasks[id]];return k.flatMap(([cid])=>leaves(cid))}
 function descendants(id){return kids(id).flatMap(([c])=>[c,...descendants(c)])}
@@ -741,18 +843,65 @@ function mileState(m,S){const n=Math.max(1,+m.n||1);
 }
 function reachedSet(){const S=stats();return new Set(getMiles().filter(m=>mileState(m,S).got).map(m=>m.id))}
 
+/* ---------- 冒險日誌：經驗值全部由任務紀錄算出來，只有寶箱另外記在 meta/game ---------- */
+const XP={1:60,2:40,3:25,4:15,sub:20,main:120,chest:200},DAILY=5;
+const TITLES=[[1,"新手冒險者"],[4,"自律見習生"],[8,"計畫通"],[12,"執行高手"],[16,"大J人"],[22,"自律大J人"],[30,"傳說中的大J人"]];
+const LS_G="ld.game.v1";let game=lsGet(LS_G,{chests:{}});if(!game.chests)game.chests={};
+let qtab="today",poolNow=[],lastLv=0;
+const isMain=id=>!(tasks[id].parent&&tasks[tasks[id].parent])&&kids(id).length>0;
+function xpOf(id){const t=tasks[id];if(!t)return 0;if(t.parent&&tasks[t.parent])return kids(id).length?0:XP.sub;return kids(id).length?XP.main:XP[+t.quad||4]}
+function totalXP(f){let n=0;for(const id in tasks)if(tasks[id].done&&tasks[id].doneAt&&(!f||f(id)))n+=xpOf(id);if(!f)for(const k in game.chests)n+=+game.chests[k]||0;return n}
+function levelOf(xp){let l=1,need=250;while(xp>=need){xp-=need;l++;need=200+50*l}return {l,cur:xp,need}}
+const titleOf=l=>TITLES.filter(x=>x[0]<=l).pop()[1];
+function daily(S){const k=dayKey(new Date()),done=S.byDay[k]||0,open=poolNow.filter(([,t])=>!t.done).length,goal=Math.min(DAILY,done+open);
+  return {k,done,goal,claimed:!!game.chests[k],ready:goal>0&&done>=goal&&!game.chests[k]}}
+const xpTag=id=>`<span class="xp" aria-label="${xpOf(id)} 經驗值">+${xpOf(id)}</span>`;
+const FLAME='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 2.500c.8 3.200 5.500 5.400 5.500 10.700a6 6 0 0 1-12 0c0-2.300 1.200-4 2.800-5.400.2 1.800.9 2.800 2 3.200-.4-3.200.1-6 1.700-8.500z"/></svg>';
+function renderHUD(S){const L=levelOf(totalXP()),D=daily(S);
+  $("#h-arc").style.strokeDasharray=`${(L.cur/L.need*100).toFixed(1)} 100`;$("#h-lv").textContent=L.l;$("#h-title").textContent=titleOf(L.l);$("#h-xp").textContent=`${L.cur} / ${L.need} XP`;
+  const f=$("#h-streak");f.innerHTML=FLAME+`${S.streak} 天`;f.classList.toggle("cold",!S.byDay[D.k]);f.title=S.byDay[D.k]?`連續 ${S.streak} 天有完成任務`:"今天完成一件，火焰就會續上";
+  $("#dcount").innerHTML=D.goal?`<b>${D.done}</b> / ${D.goal}`:"今天沒有任務";
+  $("#segs").innerHTML=Array.from({length:D.goal||DAILY},(_,i)=>`<i class="${i<D.done?"on":""}"></i>`).join("");
+  const c=$("#chest");c.className="chest"+(D.claimed?" open":D.ready?" ready":"");$("#chestt").textContent=D.claimed?"已領取":D.ready?"打開":"+"+XP.chest;
+  c.setAttribute("aria-label",D.claimed?"今天的寶箱已領取":D.ready?`打開寶箱，獲得 ${XP.chest} 經驗值`:`寶箱，再完成 ${Math.max(1,D.goal-D.done)} 件就能打開`)}
+function claim(k){game={...game,chests:{...game.chests,[k]:XP.chest}};lsSet(LS_G,game);if(db)db.doc("meta/game").set(JSON.parse(JSON.stringify(game))).catch(()=>{})}
+$("#chest").onclick=e=>{const D=daily(stats());if(D.claimed){toast("今天的寶箱已經領了，明天再來");return}
+  if(!D.ready){toast(D.goal?`再完成 ${D.goal-D.done} 件就能打開`:"今天沒有任務，先排一件吧");return}
+  const r=e.currentTarget.getBoundingClientRect(),b=levelOf(totalXP()).l;claim(D.k);render();burst(r);floatXP(r,XP.chest);levelCheck(b)};
+function floatXP(r,n){if(!n)return;const s=document.createElement("span");s.className="fxp";s.textContent=`+${n} XP`;s.style.left=Math.min(innerWidth-90,Math.max(8,r.left+r.width/2-30))+"px";s.style.top=r.top-6+"px";document.body.append(s);setTimeout(()=>s.remove(),1100)}
+function levelCheck(before){const l=levelOf(totalXP()).l;if(l<=before)return;const w=$("#lvup"),nt=titleOf(l)!==titleOf(before);
+  w.innerHTML=`<div class="lvbox"><div class="medal"><svg viewBox="0 0 160 160" aria-hidden="true">${Array.from({length:12},(_,i)=>`<path d="M80 14v14" transform="rotate(${i*30} 80 80)"/>`).join("")}<circle cx="80" cy="80" r="46"/></svg><b>${l}</b></div><h2>升到 ${l} 級</h2><p>${nt?`獲得新稱號「${titleOf(l)}」`:titleOf(l)}</p><button type="button" class="btn primary">繼續冒險</button></div>`;
+  setTimeout(()=>{w.hidden=false;const b=w.querySelector("button"),cl=()=>{w.hidden=true;w.innerHTML=""};b.focus();b.onclick=cl;w.onclick=e=>{if(e.target===w)cl()};w.onkeydown=e=>{if(e.key==="Escape")cl()}},450)}
+function questHTML(id,brief){const t=tasks[id],d=fmtDue(t.due),L=leaves(id),n=L.filter(x=>x.done).length;
+  const todo=brief?descLeaves(id).filter(([,x])=>!x.done):[];
+  const row=(cid,c,dp)=>row0(cid,c,dp)+kids(cid).map(([k,x])=>row(k,x,dp+1)).join("");
+  const row0=(cid,c,dp)=>`<li class="${c.done?"qd":""}" style="--dp:${dp}"><button class="chk" type="button" role="checkbox" aria-checked="${!!c.done}" data-toggle="${cid}" aria-label="完成「${esc(c.title)}」">${CHECK}</button><button type="button" class="qt" data-edit="${cid}"><span>${esc(c.title)}</span>${c.due&&!c.done?`<small class="${fmtDue(c.due).cls}">${fmtDue(c.due).txt}</small>`:""}</button></li>`;
+  return `<article class="quest${t.done?" qdone":""}" style="--qc:var(--q${quadOf(id)})"><div class="qtop"><span class="qkind">主線</span>${t.project?`<span class="qguild">${esc(t.project)}公會</span>`:""}${t.due?`<span class="due ${d.cls}">${d.txt}</span>`:""}${ppChip(t)}</div>
+    <div class="qname"><button class="chk" type="button" role="checkbox" aria-checked="${!!t.done}" data-toggle="${id}" aria-label="完成整條主線">${CHECK}</button><button type="button" class="qh" data-edit="${id}">${esc(t.title)}</button></div>
+    ${t.note?`<p class="qnote">${esc(t.note)}</p>`:""}<ul class="qobj">${brief?todo.slice(0,4).map(([k,x])=>row0(k,x,0)).join("")+(todo.length>4?`<li><button type="button" class="qmore" data-qtab="main">還有 ${todo.length-4} 項</button></li>`:""):kids(id).map(([k,x])=>row(k,x,0)).join("")}</ul>
+    <div class="qfoot"><span class="qbar"><b style="width:${Math.round(n/L.length*100)}%"></b></span><span class="qn">${n}/${L.length}</span>${xpTag(id)}<button type="button" class="qadd" data-addsub="${id}" aria-label="加子任務">＋</button></div></article>`}
+const byDue=(a,b)=>((+parse(a[1].due)||9e15)-(+parse(b[1].due)||9e15))||(quadOf(a[0])-quadOf(b[0]));
+function renderQuests(){const tk=dayKey(new Date()),vis=Object.entries(tasks).filter(([,t])=>!t.hidden&&(!t.done||(t.doneAt&&dayKey(new Date(t.doneAt))===tk))),dl=(a,b)=>(!!a[1].done-!!b[1].done)||byDue(a,b);
+  const main=vis.filter(([id])=>isMain(id)).sort(dl),side=vis.filter(([id,t])=>!isMain(id)&&!(t.parent&&tasks[t.parent])).sort(dl),late=vis.filter(([,t])=>t.postponed&&!t.done).sort((a,b)=>b[1].postponed-a[1].postponed||byDue(a,b));
+  const cnt=L=>L.filter(([,t])=>!t.done).length||"";
+  $("#qtabs").innerHTML=[["today","今日",""],["main","主線",cnt(main)],["side","支線",cnt(side)],["late","延後",cnt(late)],["all","全部",""]].map(([k,n,c])=>`<button type="button" role="tab" data-qtab="${k}" aria-selected="${k===qtab}">${n}${c?`<i>${c}</i>`:""}</button>`).join("");
+  document.querySelectorAll("[data-pane]").forEach(p=>p.hidden=p.dataset.pane!==qtab);
+  $("#qmain").innerHTML=main.map(([id])=>questHTML(id)).join("")||`<div class="empty">還沒有主線。新增任務時加上子任務，它就會變成主線。</div>`;
+  $("#qside").innerHTML=side.map(([id,t])=>taskHTML(id,t,0)).join("")||`<li class="empty">支線都清完了。</li>`;
+  $("#qlate").innerHTML=late.map(([id,t])=>taskHTML(id,t,0)).join("")||`<li class="empty">沒有延後中的任務。</li>`}
+const trackedId=()=>(Object.entries(tasks).filter(([id,t])=>!t.hidden&&!t.done&&isMain(id)).sort(byDue)[0]||[])[0]||"";
+function renderMe(S){const x=totalXP(),L=levelOf(x),nx=TITLES.find(t=>t[0]>L.l);
+  $("#mecard").innerHTML=`<div class="mel"><b>${L.l}</b><span>級</span></div><div class="mer"><h2>末末</h2><p>${titleOf(L.l)}</p><span class="qbar"><b style="width:${(L.cur/L.need*100).toFixed(1)}%"></b></span><small>再 ${L.need-L.cur} XP 升級${nx?`，${nx[0]} 級解鎖「${nx[1]}」`:""}</small></div>
+    <dl class="rules">${[["!!!",XP[1]],["!!",XP[2]],["!",XP[3]],["no rush",XP[4]],["子任務",XP.sub],["主線完成",XP.main],["寶箱",XP.chest]].map(([a,b])=>`<div><dt>${a}</dt><dd>+${b}</dd></div>`).join("")}</dl>`}
+
 function render(){
   const now=new Date(),today=dayKey(now);
-  $("#dateline").textContent=`${now.getFullYear()} 年 ${now.getMonth()+1} 月 ${now.getDate()} 日 · 星期${WK[now.getDay()]}`;
-  const open=Object.entries(tasks).filter(([,t])=>!t.done);
-  const late=open.filter(([,t])=>t.due&&parse(t.due)<now).length;
-  const st=$("#stat");st.className="pill"+(late?" off":"");
-  st.innerHTML=(late?"<i></i>":"")+`待辦 ${open.length}`+(late?` · 逾期 ${late}`:"");
-
   const qual=(id,t)=>t.due?dayKey(parse(t.due))<=today:quadOf(id)===1;
   const pool=Object.entries(tasks).filter(([id,t])=>!t.hidden&&!kids(id).length&&(t.done?(t.doneAt&&dayKey(new Date(t.doneAt))===today&&qual(id,t)):qual(id,t)))
     .sort((a,b)=>(!!a[1].done-!!b[1].done)||((parse(a[1].due)||9e15)-(parse(b[1].due)||9e15))||(quadOf(a[0])-quadOf(b[0])));
-  renderFocus(pool);
+  poolNow=pool;const S0=stats();renderHUD(S0);renderQuests();renderMe(S0);
+  const tr=trackedId();$("#tracked").innerHTML=tr?questHTML(tr,true):"";
+  renderFocus(pool.filter(([id])=>!tr||rootOf(id)!==tr));
 
   const start=new Date(now);start.setHours(0,0,0,0);
   if(range===7)start.setDate(start.getDate()-start.getDay());
@@ -794,7 +943,7 @@ function renderProjects(){
     const lv=L.flatMap(([id])=>leaves(id)),dn=lv.filter(x=>x.done).length;
     const nx=open.flatMap(([id])=>[id,...descendants(id)]).map(i=>tasks[i]).filter(t=>t&&!t.done&&t.due).sort((a,b)=>parse(a.due)-parse(b.due))[0];
     const nd=nx?fmtDue(nx.due):null;
-    return `<article class="pcard" data-p="${n?projCls(n):"p0"}"><div class="phead"><h3>${esc(n||"未分類")}</h3><span class="cnt">待辦 ${open.length} 件</span>${lv.length?`<span class="prog"><i><b style="width:${Math.round(dn/lv.length*100)}%"></b></i>${dn}/${lv.length}</span>`:""}</div>
+    return `<article class="pcard" data-p="${n?projCls(n):"p0"}"><div class="phead"><h3>${esc(n||"未分類")}</h3><span class="glv">${levelOf(totalXP(i=>(projOf(i)||"")===n)).l} 級</span><span class="cnt">待辦 ${open.length} 件</span>${lv.length?`<span class="prog"><i><b style="width:${Math.round(dn/lv.length*100)}%"></b></i>${dn}/${lv.length}</span>`:""}</div>
       ${nd?`<div class="pnext">最近截止：<span class="due ${nd.cls}">${nd.txt}</span> ${esc(nx.title)}</div>`:""}
       ${L.length?`<ul class="plist">${L.map(([id,t])=>taskHTML(id,t,0)).join("")}</ul>`:`<div class="empty" style="padding:4px 14px 10px">這個專案目前沒有任務。</div>`}
       ${n==="代購"?ccgHTML():""}</article>`}).join("");
@@ -1061,9 +1210,10 @@ function openEvent(id,date,pre){
     calSel=sd2;saveEv(nid,data);close();toast(id?"行程已更新":"行程已新增")};
   setTimeout(()=>$("#e-title").focus(),30);
 }
-function route(){const h=location.hash,v=h==="#projects"?"projects":h==="#calendar"?"calendar":"home";
-  $("#v-home").hidden=v!=="home";$("#v-proj").hidden=v!=="projects";$("#v-cal").hidden=v!=="calendar";
-  document.querySelectorAll(".vtabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.view===v)))}
+function route(){const h=location.hash,v={"#projects":"projects","#calendar":"calendar","#me":"me"}[h]||"home";
+  $("#v-home").hidden=v!=="home";$("#hud").hidden=v!=="home";$("#v-proj").hidden=v!=="projects";$("#v-cal").hidden=v!=="calendar";$("#v-me").hidden=v!=="me";
+  $("#fab").setAttribute("aria-label",v==="calendar"?"新行程":"新任務");
+  document.querySelectorAll(".bnav [data-view]").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v?"page":"false"));requestAnimationFrame(fitNotes)}
 addEventListener("hashchange",route);
 function taskHTML(id,t,depth){const d=fmtDue(t.due),K=kids(id),q=quadOf(id);const qm=depth?"":`<span class="tag q${q} qmini">${Q[q].tag}</span>`;
   let prog="",complete=false;if(K.length){const L=leaves(id),n=L.filter(x=>x.done).length;complete=n===L.length;prog=`<span class="prog"><i><b style="width:${Math.round(n/L.length*100)}%"></b></i>${n}/${L.length}</span>`}
@@ -1071,7 +1221,7 @@ function taskHTML(id,t,depth){const d=fmtDue(t.due),K=kids(id),q=quadOf(id);cons
     <button class="grip" type="button" aria-label="拖動"${depth?' tabindex="-1"':""}>⋮⋮</button>
     <button class="chk" type="button" role="checkbox" aria-checked="${!!t.done}" data-toggle="${id}" aria-label="完成">${CHECK}</button>
     <button class="body" type="button" data-edit="${id}"><span class="tt">${hl(t.title)}</span>
-      <span class="row2">${t.due||!depth?`<span class="due ${d.cls}">${d.txt}</span>${ppChip(t)}`:""}${prog}${depth?"":projChip(t.project)}${qm}</span></button>
+      <span class="row2">${t.due||!depth?`<span class="due ${d.cls}">${d.txt}</span>${ppChip(t)}`:""}${prog}${depth?"":projChip(t.project)}${qm}${K.length&&depth?"":xpTag(id)}</span></button>
     <button class="addsub" type="button" data-addsub="${id}" aria-label="在「${esc(t.title)}」下新增子任務">＋子任務</button>
     ${t.note?`<div class="note${noteOpen.has(id)?" open":""}" data-note="${id}">${esc(t.note)}</div>`:""}
     ${K.some(([cid,c])=>(!VIS||VIS.has(cid)))?`<ul class="sub">${K.filter(([cid,c])=>(!VIS||VIS.has(cid))).map(([cid,c])=>taskHTML(cid,c,depth+1)).join("")}</ul>`:""}</li>`}
@@ -1132,22 +1282,23 @@ function burst(r){const cx=r.left+r.width/2,cy=r.top+r.height/2;
     s.style.setProperty("--x",Math.cos(a)*dist+"px");s.style.setProperty("--y",Math.sin(a)*dist+"px");
     document.body.appendChild(s);setTimeout(()=>s.remove(),700)}}
 function complete(id,rect,extra,stampIn){
-  const before=reachedSet(),stamp=stampIn||new Date().toISOString();extra=extra||[];
+  const lv0=levelOf(totalXP()).l,xp0=totalXP(),before=reachedSet(),stamp=stampIn||new Date().toISOString();extra=extra||[];
   save(id,{done:true,doneAt:stamp},true);
   let p=tasks[id].parent,finished=null,g=0;
   while(p&&tasks[p]&&g++<20){if(kids(p).every(([,c])=>c.done)&&!tasks[p].done){save(p,{done:true,doneAt:stamp},true);finished=tasks[p];p=tasks[p].parent}else break}
   render();
-  burst(rect);
+  const gain=totalXP()-xp0;burst(rect);floatXP(rect,gain);levelCheck(lv0);
   const btn=document.querySelector(`[data-toggle="${id}"]`);if(btn)btn.classList.add("pop");
   const S=stats(),newly=getMiles().filter(m=>!before.has(m.id)&&mileState(m,S).got);
-  const yd={label:"算昨天",fn:()=>{const y=new Date(Date.parse(stamp)-864e5).toISOString();extra.forEach(x=>save(x,{doneAt:y},true));save(id,{doneAt:y},true);let q=tasks[id].parent,g=0;while(q&&tasks[q]&&tasks[q].done&&tasks[q].doneAt===stamp&&g++<20){save(q,{doneAt:y},true);q=tasks[q].parent}render();toast("已算在昨天完成")}};
+  const yd={label:"算昨天",fn:()=>{const y=new Date(Date.parse(stamp)-864e5).toISOString();extra.forEach(x=>save(x,{doneAt:y},true));save(id,{doneAt:y},true);let q=tasks[id].parent,g=0;while(q&&tasks[q]&&tasks[q].done&&tasks[q].doneAt===stamp&&g++<20){save(q,{doneAt:y},true);q=tasks[q].parent}const yk=addDay(dayKey(new Date()),-1),got=(stats().byDay[yk]||0)>=DAILY&&!game.chests[yk];if(got)claim(yk);render();toast(got?`已算在昨天，昨天的寶箱也打開了 +${XP.chest} XP`:"已算在昨天完成")}};
   if(newly.length){const m=newly[0];toast(`解鎖里程碑：${mname(m)}　獎勵：${m.reward||m.tip||"自己定"}`,true,yd)}
-  else if(finished&&!finished.parent)toast(`專案完成：${finished.title}`,true,yd);
-  else toast(`完成 ✓ 今天第 ${S.byDay[S.today]||1} 件`,false,yd);
+  else if(finished&&!finished.parent)toast(`主線完成：${finished.title}`,true,yd);
+  else toast(daily(S).ready?"寶箱可以打開了":`今天第 ${S.byDay[S.today]||1} 件`,false,yd);
 }
 
 document.addEventListener("click",e=>{
   const vt=e.target.closest("[data-view]");if(vt){const v=vt.dataset.view;location.hash=v==="home"?"":v;route();scrollTo(0,0);return}
+  const qb=e.target.closest("[data-qtab]");if(qb){qtab=qb.dataset.qtab;render();requestAnimationFrame(fitNotes);document.querySelector(`[data-qtab="${qtab}"]`)?.focus({preventScroll:true});return}
   const ct=e.target.closest("[data-ctog]");if(ct){const c=ct.dataset.ctog;calOff.has(c)?calOff.delete(c):calOff.add(c);render();return}
   const mo=e.target.closest("[data-mod]");if(mo){calv.current=mo.dataset.mod;calOff=new Set(curView().off);saveViews();render();toast("已切換到「"+curView().name+"」");return}
   if(e.target.closest("[data-modupd]")){curView().off=[...calOff];saveViews();render();toast("已更新「"+curView().name+"」");return}
@@ -1181,7 +1332,8 @@ document.addEventListener("change",e=>{
   const r=e.target.closest("[data-reward]");if(r){updMile(r.dataset.reward,{reward:r.value.trim()});toast("獎勵已記下");return}
   const n=e.target.closest("[data-mn]");if(n){updMile(n.dataset.mn,{n:Math.max(1,Math.round(+n.value||1))});render();toast("目標已更新")}
 });
-$("#fab").onclick=()=>openSheet(null);
+$("#fab").onclick=()=>$("#v-cal").hidden?openSheet(null):openEvent(null,calSel);
+$("#agadd").onclick=()=>openEvent(null,dayKey(new Date()));
 $("#fclr").onclick=e=>{const b=e.currentTarget;if(!b.classList.contains("arm")){b.classList.add("arm");b.querySelector("span").textContent="再按一次";clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove("arm");b.querySelector("span").textContent="清空筆記"},2500);return}
   b.classList.remove("arm");b.querySelector("span").textContent="清空筆記";const n=Object.keys(board.notes).length;board.notes={};board.order=board.order.filter(k=>!k.startsWith("n:"));saveBoard();render();toast(`已清空 ${n} 則筆記`)};
 document.addEventListener("input",e=>{if(e.target.matches(".sheet textarea"))fitTA(e.target)});
@@ -1189,10 +1341,9 @@ new MutationObserver(()=>document.querySelectorAll("#scrim textarea").forEach(fi
 addEventListener("resize",()=>requestAnimationFrame(fitNotes));
 $("#q").addEventListener("input",e=>{SQ=e.target.value.trim().toLowerCase();if(!SQ)$("#qn").textContent="";render()});
 $("#q").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";SQ="";$("#qn").textContent="";render()}});
-$("#fabEv").onclick=()=>openEvent(null,$("#v-cal").hidden?dayKey(new Date()):calSel);
 $("#clear").onclick=()=>{const ids=Object.keys(tasks).filter(k=>tasks[k].done&&!tasks[k].hidden&&tasks[rootOf(k)]?.done);
   if(!ids.length){toast("目前沒有已完成的任務");return}
-  ids.forEach(k=>save(k,{hidden:true},true));render();toast(`已收起 ${ids.length} 件，資料都在最下方「已完成」`)};
+  ids.forEach(k=>save(k,{hidden:true},true));render();toast(`已收起 ${ids.length} 件，資料都在「角色」頁的已完成`)};
 document.addEventListener("keydown",e=>{if(e.key!=="Enter")return;if(e.target.matches("[data-ev]"))openDetail(e.target.dataset.ev);else if(e.target.matches("[data-cg]"))openCg(e.target.dataset.cg);else if(e.target.matches(".ag[data-edit],.dpi[data-edit],.ui[data-edit]"))openSheet(e.target.dataset.edit)});
 
 function openSheet(id,presetParent,pre){
@@ -1313,6 +1464,7 @@ addEventListener("online",flushPending);
   db.doc("meta/rewards").onSnapshot(d=>{if(d.exists){rewards={...(d.data().rewards||{})};lsSet(LS_R,rewards);if(!busy())render()}},()=>{});
   db.collection("ccg").onSnapshot(snap=>{const n={};snap.docs.forEach(d=>n[d.id]=d.data());ccg=n;lsSet("ld.ccg.v1",ccg);if(!busy())render()},()=>{});
   db.doc("meta/board").onSnapshot(d=>{if(d.exists){const x=d.data();if(bW||bQ||Date.now()-bAt<3000||(x.at&&board.at&&x.at<board.at))return;board=JSON.parse(JSON.stringify({order:Array.isArray(x.order)?x.order:[],notes:x.notes||{},at:x.at||0}));lsSet("ld.board.v1",board);if(!busy()&&!fdrag)render()}},()=>{});
+  db.doc("meta/game").onSnapshot(d=>{if(d.exists){game={chests:{},...d.data()};lsSet(LS_G,game);if(!busy())render()}},()=>{});
   db.doc("meta/gsync").onSnapshot(d=>{gmeta=d.exists?d.data():{};renderGsync()},()=>{});
   db.doc("meta/calviews").onSnapshot(d=>{if(d.exists){const was=viewDirty();calv=normViews(d.data());lsSet(LS_V,calv);if(!was)calOff=new Set(curView().off);if(!busy())render()}},()=>{});
   db.doc("meta/milestones").onSnapshot(d=>{const l=d.exists&&d.data().list;if(Array.isArray(l)){miles=l.map(x=>({...x}));lsSet(LS_M,miles);if(!busy())render()}},()=>{});
@@ -1320,7 +1472,7 @@ addEventListener("online",flushPending);
 </script>
 
 <script>
-document.getElementById("sync").style.cursor="pointer";document.getElementById("sync").title="連線設定";
+document.getElementById("sync").title="連線設定";
 document.getElementById("sync").addEventListener("click",()=>showSetup());
 </script>
 </body></html>
