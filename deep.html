@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<script src="panel.js" data-panel="deep"></script>
+<style>html{touch-action:manipulation}@media (pointer:coarse){input,textarea,select{font-size:16px!important}}</style>
+<title>深空紀錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安靜、夜色、珍藏冊——像在星空下翻自己的思念收藏簿
+   IDEA: 一張星圖：五條軌道就是五位男主的圖鑑進度
+   PICTURE: 頂部的軌道星圖（完成率弧線）＋實際可操作的收藏清單
+   COLOUR/TYPE: 深空藍黑底（兩種主題相同），金色＝五星，各角色一色；Noto Serif TC 標題＋Noto Sans TC 內文
+   LAYOUT: 首屏星圖＋數據，下方分頁：圖鑑／抽卡／卡池／戰績／管理 */
+:root{color-scheme:dark;--bg:#0a0e22;--bg2:#10163a;--panel:#141b42;--line:#273166;--ink:#ecefff;--dim:#a3abd6;--faint:#6e78a8;--gold:#f3cb72;--acc:#9cc2ff;--ok:#7fe0a0;--bad:#ff7a86}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif TC","Songti TC",serif;font-weight:900;margin:0;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.muted{color:var(--dim)}.small{font-size:13px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}
+.btn.pri{background:var(--gold);color:#1a1400;border-color:var(--gold);font-weight:700}
+.btn.warn{border-color:#5a2a35;color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+input,select,textarea{min-height:44px;font-size:16px;background:#0d1231;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+textarea{width:100%;min-height:120px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:radial-gradient(1200px 500px at 75% -10%,#1d2a6b 0%,transparent 60%),linear-gradient(#0c1130,var(--bg));border-bottom:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.brand h1{font-size:clamp(32px,5vw,48px);letter-spacing:.04em}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--dim);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.chip.on i{background:var(--ok)}.chip.loc i{background:var(--gold)}.chip.err i{background:var(--bad)}
+.note{margin:0 0 16px;padding:10px 14px;border-left:3px solid var(--gold);background:#151b45;border-radius:0 10px 10px 0;font-size:15px;white-space:pre-wrap}
+.note:empty{display:none}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:center}
+.fig{position:relative;min-height:340px;aspect-ratio:1/0.86;max-height:460px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.big{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(52px,8vw,84px);line-height:1;color:var(--gold)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font-size:24px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--dim)}
+.cmpline{margin-top:12px;font-size:14px;color:var(--dim)}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.fig{min-height:300px}}
+@media(max-width:420px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="top band">
+ <div class="wrap">
+  <div class="bar">
+   <div class="brand"><h1>深空紀錄</h1><span class="muted">戀與深空・思念圖鑑與抽卡紀錄</span></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip" id="sync"><i></i><span>連線中…</span></span><span class="chip" id="upd"><span>圖鑑資料載入中</span></span></div>
+  </div>
+  <p class="note" id="note"></p>
+  <div class="hero">
+   <div class="fig" id="figwrap"><svg id="orbit" role="img" aria-label="各角色圖鑑完成率星圖"></svg></div>
+   <div>
+    <div class="muted" id="whoLbl">我的圖鑑完成率</div>
+    <div class="big" id="bigPct">—</div>
+    <div class="muted" id="bigSub">讀取資料中</div>
+    <div class="kpis" id="kpis"></div>
+    <div class="cmpline" id="cmpline"></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<style>
+nav.tabs{position:sticky;top:0;z-index:5;background:rgba(10,14,34,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.tabs .in{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px);overflow-x:auto}
+nav.tabs a{flex:none;display:flex;align-items:center;min-height:52px;padding:0 16px;color:var(--dim);text-decoration:none;border-bottom:3px solid transparent;font-weight:500}
+nav.tabs a[aria-current]{color:var(--ink);border-color:var(--gold)}
+section[data-tab]{display:none}section[data-tab].show{display:block}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--dim);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg button .d{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px}
+.sub{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:6px 0 10px}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:12px}
+</style>
+<nav class="tabs" aria-label="功能分頁"><div class="in" id="tabs">
+ <a href="#cards">思念圖鑑</a><a href="#pulls">抽卡紀錄</a><a href="#pools">卡池排期</a><a href="#share">戰績分享</a><a href="#admin" id="adminTab" hidden>站長管理</a>
+</div></nav>
+
+<style>
+.list{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:10px minmax(0,2.2fr) 4.5em 9.5em 2.6em auto 4.5em;gap:12px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line)}
+.row .sw{width:10px;height:34px;border-radius:4px;background:var(--c)}
+.row .nm b{font-weight:700}.row .nm small{display:block;color:var(--faint);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{color:var(--c);font-weight:500;white-space:nowrap}
+.st{color:var(--dim);white-space:nowrap;font-size:14px}.tt{white-space:nowrap}.st.g{color:var(--gold)}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:6px;border:1px solid var(--line);color:var(--dim);margin-left:6px;vertical-align:2px}
+.tag.lim{border-color:#6b5320;color:var(--gold)}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg2)}
+.step input{width:56px;min-height:40px;text-align:center;padding:4px;font-variant-numeric:tabular-nums}
+.row.has .step input{border-color:#4c5aa8;background:#18214f}
+.row.full .step input{border-color:var(--gold);color:var(--gold)}
+.oc{font-size:13px;color:var(--faint);text-align:right;white-space:nowrap}
+.row.diff .oc{color:var(--gold);font-weight:700}
+.empty{padding:28px 8px;color:var(--dim);text-align:center}
+.more{display:flex;justify-content:center;padding:14px}
+@media(max-width:760px){.row{grid-template-columns:10px minmax(0,1fr) auto;row-gap:2px}.row .sw{grid-row:span 2}.row .who,.row .st,.row .tt{display:none}.row .step{grid-row:span 2;grid-column:3}.row .oc{grid-column:2;text-align:left}}
+</style>
+<main>
+<section data-tab="cards" class="band"><div class="wrap">
+ <h2>思念圖鑑</h2>
+ <div class="filters">
+  <input id="q" type="search" placeholder="搜尋思念名稱、編號或獲取途徑" style="flex:1 1 260px">
+  <select id="fStar" aria-label="星等"><option value="">全部星等</option><option value="5">五星</option><option value="4">四星</option><option value="3">三星</option></select>
+  <select id="fSun" aria-label="日月"><option value="">日卡＋月卡</option><option>日</option><option>月</option></select>
+  <select id="fCol" aria-label="譜面"><option value="">全部譜面</option><option>紅</option><option>粉</option><option>黃</option><option>綠</option><option>藍</option><option>紫</option></select>
+  <select id="fOwn" aria-label="持有"><option value="">全部</option><option value="no">只看未獲得</option><option value="yes">只看已獲得</option><option value="nofull">未疊滿</option><option value="diff">與站長不同</option></select>
+ </div>
+ <div class="seg" id="fChar" style="margin-bottom:12px"></div>
+ <div class="sub"><span class="muted small" id="cardCount"></span><label class="small" id="cmpWrap"><input type="checkbox" id="cmp" style="min-height:auto;width:18px;height:18px;vertical-align:-3px"> 對照站長持有數</label></div>
+ <div class="list" id="cardList"><div class="empty">載入圖鑑中…</div></div>
+ <div class="more" id="cardMore"></div>
+</div></section>
+
+<style>
+.ksum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.ksum .kpi b{color:var(--gold)}
+form.add{display:grid;grid-template-columns:2fr 1fr 2fr 1fr 1.4fr auto;gap:10px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:24px}
+form.add label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--dim)}
+form.add .chk{flex-direction:row;align-items:center;gap:6px;grid-column:1/-1;font-size:14px}
+.pool{border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.pool header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--bg2)}
+.pool header h3{font-size:19px}
+.pool header .meta{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--dim)}
+.pool header input{width:90px;min-height:38px;text-align:right}
+.pl{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr) auto;gap:12px;align-items:center;padding:8px 14px;border-top:1px solid var(--line)}
+.pity{height:10px;border-radius:5px;background:#1b2350;position:relative;overflow:hidden}
+.pity i{position:absolute;inset:0 auto 0 0;background:var(--c);border-radius:5px}
+.pn{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;color:var(--dim)}
+.pn b{color:var(--ink);font-size:16px}
+.x{width:36px;height:36px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--faint)}
+.x:hover{border-color:var(--line);color:var(--bad)}
+@media(max-width:860px){form.add{grid-template-columns:1fr 1fr}.ksum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.pl{grid-template-columns:minmax(0,1fr) auto}.pl .pity{grid-column:1/-1;grid-row:2}}
+</style>
+<section data-tab="pulls" class="band"><div class="wrap">
+ <h2>抽卡紀錄</h2>
+ <div class="ksum" id="ksum"></div>
+ <form class="add" id="addPull" autocomplete="off">
+  <label>卡池<input id="apPool" list="dlPools" required placeholder="例：待異夢重啟"></label>
+  <label>類別<select id="apKind"><option>限定</option><option>常駐</option><option>復刻</option><option>其他</option></select></label>
+  <label>出金思念<input id="apCard" list="dlGold" required placeholder="輸入名稱"></label>
+  <label>所用抽數<input id="apPity" type="number" min="1" max="200" required inputmode="numeric"></label>
+  <label>標記<input id="apTag" list="dlTags" placeholder="定向／歪／雙蛋"></label>
+  <button class="btn pri" type="submit">新增出金</button>
+  <label class="chk"><input type="checkbox" id="apInc" checked style="min-height:auto;width:18px;height:18px"> 同時在圖鑑中 +1</label>
+  <p class="small muted" id="apMsg" style="grid-column:1/-1;margin:0"></p>
+ </form>
+ <div class="filters"><div class="seg" id="fKind"></div><input id="pq" type="search" placeholder="搜尋卡池或思念" style="flex:1 1 200px"></div>
+ <div id="pullList"><div class="empty">載入中…</div></div>
+</div></section>
+
+<style>
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.pc{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.pc.live{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.pc h3{font-size:19px}
+.pc .d{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.bd{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:#222b5f;color:var(--acc);margin-right:6px}
+.bd.live{background:var(--gold);color:#1a1400}
+.cc{display:flex;flex-wrap:wrap;gap:6px}
+.cc span{font-size:13px;padding:3px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);color:var(--c);white-space:nowrap}
+.cc span.got{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.cc span.got::after{content:" ✓"}
+.mine{font-size:13px;color:var(--gold)}
+</style>
+<section data-tab="pools" class="band"><div class="wrap">
+ <h2>卡池排期</h2>
+ <div class="filters"><div class="seg" id="fPType"></div><select id="fYear" aria-label="年份"></select><input id="poq" type="search" placeholder="搜尋卡池或思念" style="flex:1 1 200px"></div>
+ <p class="small muted" style="margin:0 0 12px">實心標籤＝你已持有的思念。金框＝目前進行中的卡池。</p>
+ <div class="pgrid" id="poolGrid"><div class="empty">載入中…</div></div>
+</div></section>
+
+<style>
+.share{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.scard{border-radius:18px;padding:22px;background:radial-gradient(500px 260px at 90% 0%,#2a3a8f,transparent 70%),linear-gradient(160deg,#141c4a,#0b0f27);border:1px solid #34408a}
+.scard h3{font-size:26px}
+.scard .bars{display:grid;gap:8px;margin:16px 0}
+.hb{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.6em;gap:10px;align-items:center;font-size:14px}
+.hb .t{height:10px;border-radius:5px;background:#1b2350;overflow:hidden}.hb .t i{display:block;height:100%;background:var(--c)}
+.hb .v{text-align:right;font-variant-numeric:tabular-nums}
+.srow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--dim);font-weight:500;font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{color:var(--gold)}
+@media(max-width:860px){.share{grid-template-columns:1fr}}
+</style>
+<section data-tab="share" class="band"><div class="wrap">
+ <h2>戰績分享</h2>
+ <div class="share">
+  <div>
+   <div class="scard" id="scard"></div>
+   <div class="srow">
+    <input id="nick" maxlength="20" placeholder="你的暱稱" style="flex:1 1 160px">
+    <button class="btn pri" id="copyTxt" type="button">複製戰績文字</button>
+    <button class="btn" id="pubBtn" type="button">公開到戰績榜</button>
+   </div>
+   <p class="small muted" id="shMsg"></p>
+  </div>
+  <div>
+   <h3 style="font-size:21px;margin-bottom:8px">戰績榜</h3>
+   <p class="small muted" style="margin:0 0 8px">只有按下「公開到戰績榜」的人會出現在這裡，顯示暱稱與統計數字，不含詳細紀錄。</p>
+   <div class="scroll"><table class="stack" id="board"><thead><tr><th>暱稱</th><th class="n">圖鑑</th><th class="n">五星</th><th class="n">總出金</th><th class="n">限定平均</th></tr></thead><tbody></tbody></table></div>
+  </div>
+ </div>
+ <h3 style="font-size:21px;margin:34px 0 8px">換裝置／備份</h3>
+ <p class="small muted" id="bkHint" style="margin:0 0 10px"></p>
+ <div class="srow"><button class="btn" id="bkCopy" type="button">複製備份碼</button><button class="btn" id="bkShow" type="button">貼上備份碼匯入</button></div>
+ <div id="bkBox" hidden style="margin-top:10px"><textarea id="bkText" placeholder="把備份碼貼在這裡"></textarea><div class="srow"><button class="btn warn" id="bkApply" type="button">用這份備份取代我的紀錄</button></div></div>
+ <p class="small muted" id="bkMsg"></p>
+</div></section>
+
+<style>
+.adm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.box h3{font-size:19px;margin-bottom:10px}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fg label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--dim)}
+.fg .w{grid-column:1/-1}
+.hits{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0}
+.hits button{display:block;width:100%;text-align:left;min-height:40px;padding:6px 10px;border:0;border-bottom:1px solid var(--line);background:transparent}
+.hits button:hover{background:var(--bg2)}
+@media(max-width:860px){.adm{grid-template-columns:1fr}}
+</style>
+<section data-tab="admin" class="band"><div class="wrap">
+ <h2>站長管理</h2>
+ <p class="muted" style="margin-top:0">這裡的修改會立刻同步給所有使用者。你在其他分頁的紀錄就是公開的「站長紀錄」，大家可以拿來核對。</p>
+ <div class="adm">
+  <div class="box"><h3>公告</h3><textarea id="adNote" placeholder="例如：12/7 已更新待異夢重啟卡池"></textarea><div class="srow"><button class="btn pri" id="adNoteSave" type="button">發布公告</button></div><p class="small muted" id="adNoteMsg"></p></div>
+  <div class="box"><h3>從試算表貼上匯入思念</h3>
+   <p class="small muted" style="margin-top:0">在 Google 試算表「全圖鑑」選取資料列（從編號那欄到「目前獲得數量」）複製後貼上。編號相同會更新，新的會加入。</p>
+   <textarea id="imText" placeholder="S5AR01	沈星回	夜誓迷月	☀	1紅	✩✩✩✩✩	生命	沉墜的冠冕	1"></textarea>
+   <label class="small"><input type="checkbox" id="imCnt" checked style="min-height:auto;width:18px;height:18px;vertical-align:-3px"> 同時更新站長持有數</label>
+   <div class="srow"><button class="btn" id="imParse" type="button">預覽</button><button class="btn pri" id="imApply" type="button" disabled>套用</button></div>
+   <p class="small muted" id="imMsg"></p></div>
+  <div class="box"><h3>編輯思念</h3>
+   <input id="ecQ" type="search" placeholder="搜尋要編輯的思念，或直接新增" style="width:100%">
+   <div class="hits" id="ecHits"></div>
+   <form id="ecForm" class="fg" autocomplete="off">
+    <label>編號<input id="ec_id" required></label><label>角色<select id="ec_c"></select></label>
+    <label>名稱<input id="ec_n" required></label><label>星等<select id="ec_r"><option value="5">五星</option><option value="4">四星</option><option value="3">三星</option></select></label>
+    <label>日月<select id="ec_s"><option>日</option><option>月</option></select></label><label>譜面<select id="ec_col"><option>紅</option><option>粉</option><option>黃</option><option>綠</option><option>藍</option><option>紫</option><option value="">未定</option></select></label>
+    <label>類型<select id="ec_t"><option>攻擊</option><option>防禦</option><option>生命</option><option value="">未定</option></select></label><label>獲取途徑<input id="ec_src"></label>
+    <label class="w"><span><input type="checkbox" id="ec_lim" style="min-height:auto;width:18px;height:18px;vertical-align:-3px"> 限定（無法常駐取得）</span></label>
+    <label class="w"><span><input type="checkbox" id="ec_soon" style="min-height:auto;width:18px;height:18px;vertical-align:-3px"> 尚未實裝（不計入完成率）</span></label>
+    <div class="w srow" style="margin:0"><button class="btn pri" type="submit">儲存思念</button><button class="btn" type="button" id="ecNew">清空／新增</button><button class="btn warn" type="button" id="ecDel">刪除</button></div>
+    <p class="w small muted" id="ecMsg" style="margin:0"></p>
+   </form></div>
+  <div class="box"><h3>編輯卡池</h3>
+   <input id="epQ" type="search" placeholder="搜尋卡池，或直接新增" style="width:100%">
+   <div class="hits" id="epHits"></div>
+   <form id="epForm" class="fg" autocomplete="off">
+    <label class="w">卡池名稱<input id="ep_n" required></label>
+    <label>類型<input id="ep_t" list="dlPTypes" placeholder="混池／日卡／復刻…"></label><label>副池（選填）<input id="ep_sub" placeholder="例：金蝕啟世"></label>
+    <label>起始日<input id="ep_s" placeholder="2026/12/8"></label><label>結束日<input id="ep_e" placeholder="2026/12/24"></label>
+    <label class="w">登場思念（用「、」分隔名稱）<textarea id="ep_cards" style="min-height:70px"></textarea></label>
+    <div class="w srow" style="margin:0"><button class="btn pri" type="submit">儲存卡池</button><button class="btn" type="button" id="epNew">清空／新增</button><button class="btn warn" type="button" id="epDel">刪除</button></div>
+    <p class="w small muted" id="epMsg" style="margin:0"></p>
+   </form></div>
+ </div>
+</div></section>
+</main>
+<footer class="band small muted"><div class="wrap">資料以站長的試算表為準整理；每位使用者的紀錄只有自己看得到，除非主動公開到戰績榜。</div></footer>
+
+<datalist id="dlPools"></datalist><datalist id="dlGold"></datalist>
+<datalist id="dlTags"><option value="定向"><option value="歪"><option value="雙蛋"><option value="小保底"><option value="大保底"></datalist>
+<datalist id="dlPTypes"><option value="混池"><option value="日卡"><option value="單人月卡"><option value="生日卡"><option value="復刻"><option value="週年卡"><option value="免五"><option value="免四"></datalist>
+
+<script>
+{
+const CH=[['沈星回','#9cc2ff'],['黎深','#8fe0c9'],['祈煜','#ff9cc6'],['秦徹','#ff5b6e'],['夏以晝','#ffb65c'],['敖伊','#c9a7ff']];
+const CC=Object.fromEntries(CH);
+const COL={紅:'#ff6b6b',粉:'#ff9ed8',黃:'#ffd76b',綠:'#7fe0a0',藍:'#6fb6ff',紫:'#b48cff','':'#5a6290'};
+const KINDS=['限定','常駐','復刻','其他'];
+const STD=['極空迴響','悸動初響','心像標定','耀色隨想'];
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const blank=()=>({counts:{},pulls:[],totals:{},nick:''});
+const S={cards:[],byId:{},byName:{},pools:[],meta:{},owner:null,mine:blank(),board:[],isOwner:false,uid:null,mode:'loading',db:null,tab:'cards',fc:'',lim:120,kind:'',ptype:'',year:''};
+const LS='shenkong-rec-v1';
+const loadLocal=()=>{try{const t=localStorage.getItem(LS);return t?JSON.parse(t):null}catch(e){return null}};
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S.mine))}catch(e){}};
+const today=(()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()})();
+const dnum=s=>{const m=/(\d{4})\D(\d{1,2})\D(\d{1,2})/.exec(s||'');return m?+m[1]*10000+ +m[2]*100+ +m[3]:0};
+const fmt1=n=>isFinite(n)&&n>0?n.toFixed(1):'—';
+
+function setSync(cls,txt){const e=$('sync');e.className='chip '+cls;e.lastElementChild.textContent=txt}
+
+/* ---------- stats ---------- */
+function stat(rec){
+  rec=rec||blank();const by={};let own=0,tot=0,own5=0,tot5=0;
+  for(const [k] of CH)by[k]={own:0,tot:0};
+  for(const c of S.cards){if(c.soon)continue;const n=rec.counts[c.id]||0;tot++;if(n>0)own++;if(c.r===5){tot5++;if(n>0)own5++}
+    if(by[c.c]){by[c.c].tot++;if(n>0)by[c.c].own++}}
+  const kinds={};for(const k of KINDS)kinds[k]={pulls:0,golds:0};
+  const pk={};
+  for(const p of rec.pulls){const key=p.k+'|'+p.pool;(pk[key]=pk[key]||{k:p.k,sum:0,n:0});pk[key].sum+=+p.p||0;pk[key].n++}
+  for(const key in rec.totals){if(!pk[key]){const [k]=key.split('|');pk[key]={k,sum:0,n:0}}}
+  for(const key in pk){const o=pk[key],kk=kinds[o.k]||kinds['其他'];kk.golds+=o.n;kk.pulls+=(rec.totals[key]>0?rec.totals[key]:o.sum)}
+  let gp=0,gg=0;for(const k of KINDS){const o=kinds[k];o.avg=o.golds?o.pulls/o.golds:0;gp+=o.pulls;gg+=o.golds}
+  return {own,tot,own5,tot5,by,kinds,pulls:gp,golds:gg,pct:tot?own/tot*100:0};
+}
+
+/* ---------- hero orbit ---------- */
+const svg=$('orbit');
+function drawOrbit(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const st=stat(S.mine),cx=W/2,cy=H/2+4,R=Math.min(W,H)/2-18,list=CH.filter(([k])=>st.by[k].tot>0);
+  const n=Math.max(list.length,1),inner=R*0.36,gap=(R-inner)/n,sw=Math.max(6,Math.min(14,gap*0.42));
+  let o='';
+  for(let i=0;i<70;i++){const a=(i*137.5)%360*Math.PI/180,rr=((i*53)%100)/100*Math.max(W,H)*0.6;const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;if(x<0||y<0||x>W||y>H)continue;o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i%7?0.8:1.4}" fill="#cfd6ff" opacity="${i%5?0.35:0.7}"/>`}
+  o+=`<defs><radialGradient id="pl" cx="40%" cy="35%"><stop offset="0" stop-color="#3b4fb8"/><stop offset="1" stop-color="#10163a"/></radialGradient></defs>`;
+  o+=`<circle cx="${cx}" cy="${cy}" r="${inner-8}" fill="url(#pl)" stroke="#2f3b86"/>`;
+  list.forEach(([k,c],i)=>{
+    const r=R-i*gap-gap/2,b=st.by[k],f=b.tot?b.own/b.tot:0,sweep=270*f,a0=-90,a1=a0+sweep;
+    const P=a=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
+    const [x0,y0]=P(a0),[xe,ye]=P(a0+270),[x1,y1]=P(a1);
+    o+=`<path d="M${x0} ${y0}A${r} ${r} 0 1 1 ${xe} ${ye}" fill="none" stroke="#1c2558" stroke-width="${sw}" stroke-linecap="round"/>`;
+    if(f>0)o+=`<path d="M${x0} ${y0}A${r} ${r} 0 ${sweep>180?1:0} 1 ${x1} ${y1}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/><circle cx="${x1}" cy="${y1}" r="${sw*0.55}" fill="#fff"/>`;
+    const fs=W<420?11:13;
+    o+=`<text x="${cx-sw}" y="${y0+fs*0.36}" text-anchor="end" font-size="${fs}" fill="${c}">${esc(k)} ${Math.round(f*100)}%</text>`;
+  });
+  o+=`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="${Math.max(16,inner*0.42)}" font-weight="900" font-family="Noto Serif TC,serif" fill="#f3cb72">${st.tot?Math.round(st.pct):'—'}${st.tot?'%':''}</text>`;
+  svg.innerHTML=o;
+}
+const ro=new ResizeObserver(drawOrbit);ro.observe(svg);
+
+function renderHero(){
+  const st=stat(S.mine);
+  $('whoLbl').textContent=S.isOwner?'站長的圖鑑完成率':'我的圖鑑完成率';
+  $('bigPct').textContent=st.tot?st.pct.toFixed(1)+'%':'—';
+  $('bigSub').textContent=st.tot?`已獲得 ${st.own} / ${st.tot} 張思念・五星 ${st.own5} / ${st.tot5}`:'尚未載入圖鑑';
+  const k=st.kinds;
+  $('kpis').innerHTML=[['限定平均出金',fmt1(k['限定'].avg)],['常駐平均出金',fmt1(k['常駐'].avg)],['復刻平均出金',fmt1(k['復刻'].avg)],['總抽數',st.pulls.toLocaleString()],['總出金',st.golds],['疊滿思念',S.cards.filter(c=>(S.mine.counts[c.id]||0)>=4).length]]
+    .map(([a,b])=>`<div class="kpi"><b>${esc(b)}</b><span>${esc(a)}</span></div>`).join('');
+  if(!S.isOwner&&S.owner){const o=stat(S.owner);$('cmpline').textContent=`站長目前：圖鑑 ${o.pct.toFixed(1)}%・限定平均 ${fmt1(o.kinds['限定'].avg)} 抽`}else $('cmpline').textContent='';
+  drawOrbit();
+}
+
+/* ---------- cards tab ---------- */
+$('fChar').innerHTML=[['','#ecefff','全部']].concat(CH.map(([k,c])=>[k,c,k])).map(([v,c,t])=>`<button type="button" data-v="${esc(v)}" style="--c:${c}" aria-pressed="${v===''}"><span class="d"></span>${esc(t)}</button>`).join('');
+function cardRows(){
+  const q=$('q').value.trim(),fs=$('fStar').value,fsun=$('fSun').value,fcol=$('fCol').value,fo=$('fOwn').value,cmp=$('cmp').checked&&S.owner&&!S.isOwner;
+  const mc=S.mine.counts,oc=S.owner?.counts||{};
+  return S.cards.filter(c=>{
+    if(S.fc&&c.c!==S.fc)return false;if(fs&&c.r!=fs)return false;if(fsun&&c.s!==fsun)return false;if(fcol&&c.col!==fcol)return false;
+    const n=mc[c.id]||0;if(fo==='no'&&n>0)return false;if(fo==='yes'&&!n)return false;if(fo==='nofull'&&n>=4)return false;if(fo==='diff'&&n===(oc[c.id]||0))return false;
+    if(q&&!(c.n.includes(q)||c.id.toLowerCase().includes(q.toLowerCase())||(c.src||'').includes(q)))return false;return true;
+  });
+}
+function rowHTML(c){
+  const n=S.mine.counts[c.id]||0,o=S.owner?.counts?.[c.id]||0,cmp=$('cmp').checked&&!S.isOwner&&S.owner;
+  return `<div class="row${n?' has':''}${n>=4?' full':''}${cmp&&n!==o?' diff':''}" data-id="${esc(c.id)}">
+  <span class="sw" style="--c:${COL[c.col]||COL['']}"></span>
+  <div class="nm"><b>${esc(c.n)}</b>${c.lim?'<span class="tag lim">限定</span>':''}${c.soon?'<span class="tag">未實裝</span>':''}<small>${esc(c.id.startsWith('A')&&c.id.includes('-')?'':c.id)}${c.src?' ・ '+esc(c.src):''}</small></div>
+  <span class="who" style="--c:${CC[c.c]||'#ccc'}">${esc(c.c)}</span>
+  <span class="tt small muted">${c.s==='日'?'☀ 日':'☽ 月'}${c.col?' ・ '+esc(c.col):''}${c.t?' ・ '+esc(c.t):''}</span>
+  <span class="st${c.r===5?' g':''}">${'★'.repeat(1)}${c.r}</span>
+  <div class="step"><button type="button" data-d="-1" aria-label="減一">−</button><input type="number" min="0" inputmode="numeric" value="${n}" aria-label="${esc(c.n)} 持有數"><button type="button" data-d="1" aria-label="加一">+</button></div>
+  <span class="oc">${cmp?'站長 '+o:(n>=4?'已疊滿':'')}</span></div>`;
+}
+function renderCards(){
+  if(!S.cards.length){$('cardList').innerHTML=`<div class="empty">${S.mode==='nodb'?'請登入 Claude 後重新開啟，才能讀取站長的圖鑑資料。':'圖鑑資料還沒載入，或站長尚未建立。'}</div>`;$('cardMore').innerHTML='';return}
+  const rows=cardRows();
+  $('cardCount').textContent=`符合 ${rows.length} 張・已獲得 ${rows.filter(c=>S.mine.counts[c.id]>0).length} 張`;
+  $('cardList').innerHTML=rows.length?rows.slice(0,S.lim).map(rowHTML).join(''):'<div class="empty">沒有符合條件的思念</div>';
+  $('cardMore').innerHTML=rows.length>S.lim?`<button class="btn" type="button" id="moreBtn">再顯示 ${Math.min(200,rows.length-S.lim)} 張（共 ${rows.length}）</button>`:'';
+  $('cmpWrap').hidden=S.isOwner||!S.owner;
+}
+function setCount(id,n){
+  n=Math.max(0,Math.min(999,n|0));
+  if(n)S.mine.counts[id]=n;else delete S.mine.counts[id];
+  const row=document.querySelector(`.row[data-id="${CSS.escape(id)}"]`);
+  if(row){const c=S.byId[id];row.outerHTML=rowHTML(c)}
+  touch();renderHero();
+}
+$('cardList').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const id=b.closest('.row').dataset.id;setCount(id,(S.mine.counts[id]||0)+ +b.dataset.d)});
+$('cardList').addEventListener('change',e=>{if(e.target.matches('.step input')){setCount(e.target.closest('.row').dataset.id,+e.target.value)}});
+$('cardMore').addEventListener('click',e=>{if(e.target.id==='moreBtn'){S.lim+=200;renderCards()}});
+$('fChar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.fc=b.dataset.v;for(const x of $('fChar').children)x.setAttribute('aria-pressed',x===b);S.lim=120;renderCards()});
+for(const id of['q','fStar','fSun','fCol','fOwn','cmp'])$(id).addEventListener('input',()=>{S.lim=120;renderCards()});
+
+/* ---------- pulls tab ---------- */
+$('fKind').innerHTML=['',...KINDS].map(k=>`<button type="button" data-v="${k}" aria-pressed="${k===''}">${k||'全部'}</button>`).join('');
+$('fKind').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.kind=b.dataset.v;for(const x of $('fKind').children)x.setAttribute('aria-pressed',x===b);renderPulls()});
+$('pq').addEventListener('input',()=>renderPulls());
+function guessKind(name){const p=S.pools.find(x=>x.n===name);if(STD.includes(name)||/藍票|常駐/.test(p?.t||''))return'常駐';if(p&&/復刻/.test(p.t))return'復刻';if(p&&/免|密約/.test(p.t+p.n))return'其他';return'限定'}
+$('apPool').addEventListener('change',()=>{$('apKind').value=guessKind($('apPool').value.trim())});
+function findCard(v){v=v.trim();const nm=v.split('｜')[0].trim();const byId=S.byId[v];if(byId)return byId;const l=S.byName[nm]||[];return l.find(c=>c.r===5)||l[0]}
+$('addPull').addEventListener('submit',e=>{
+  e.preventDefault();const c=findCard($('apCard').value),pool=$('apPool').value.trim(),p=+$('apPity').value;
+  if(!c){$('apMsg').textContent='找不到這張思念，請從清單中選擇。';return}
+  const rec={u:Date.now().toString(36)+Math.random().toString(36).slice(2,6),pool,id:c.id,p,k:$('apKind').value,ts:Date.now()};
+  const tag=$('apTag').value.trim();if(tag)rec.tag=tag;
+  S.mine.pulls.push(rec);
+  if($('apInc').checked)S.mine.counts[c.id]=(S.mine.counts[c.id]||0)+1;
+  touch();$('apMsg').textContent=`已記錄：${pool}・${c.n}（${p} 抽）`;$('apCard').value='';$('apPity').value='';$('apTag').value='';
+  renderPulls();renderHero();
+});
+function renderPulls(){
+  const st=stat(S.mine);
+  $('ksum').innerHTML=KINDS.map(k=>{const o=st.kinds[k];return `<div class="kpi"><b>${fmt1(o.avg)}</b><span>${k}・${o.golds} 金／${o.pulls.toLocaleString()} 抽</span></div>`}).join('');
+  const q=$('pq').value.trim(),groups={},order=[];
+  S.mine.pulls.forEach((p,i)=>{const key=p.k+'|'+p.pool;if(!groups[key]){groups[key]={k:p.k,pool:p.pool,list:[],last:0};order.push(key)}groups[key].list.push(p);groups[key].last=Math.max(groups[key].last,p.ts||i)});
+  for(const key in S.mine.totals)if(!groups[key]){const [k,pool]=key.split('|');groups[key]={k,pool,list:[],last:0};order.push(key)}
+  let keys=order.filter(k=>{const g=groups[k];if(S.kind&&g.k!==S.kind)return false;if(q&&!g.pool.includes(q)&&!g.list.some(p=>(S.byId[p.id]?.n||'').includes(q)))return false;return true});
+  keys.sort((a,b)=>groups[b].last-groups[a].last);
+  if(!keys.length){$('pullList').innerHTML=`<div class="empty">${S.mine.pulls.length?'沒有符合的紀錄':'還沒有抽卡紀錄。用上面的表單記下每一次出金吧！'}</div>`;return}
+  $('pullList').innerHTML=keys.map(key=>{const g=groups[key],sum=g.list.reduce((a,p)=>a+(+p.p||0),0),tot=S.mine.totals[key]||0,used=tot||sum;
+    return `<div class="pool" data-key="${esc(key)}"><header><h3>${esc(g.pool)} <span class="bd">${esc(g.k)}</span></h3>
+     <div class="meta"><span>${g.list.length} 金・平均 ${fmt1(g.list.length?used/g.list.length:0)}</span><label>總下池抽數 <input type="number" min="0" inputmode="numeric" value="${tot||''}" placeholder="${sum}" data-tot></label></div></header>
+     ${g.list.map(p=>{const c=S.byId[p.id];return `<div class="pl"><div><b style="color:${CC[c?.c]||'#fff'}">${esc(c?.n||p.id)}</b> <span class="small muted">${esc(c?.c||'')}</span>${p.tag?`<span class="tag">${esc(p.tag)}</span>`:''}</div>
+     <div class="pity" style="--c:${CC[c?.c]||'#9cc2ff'}" title="${esc(p.p)} 抽"><i style="width:${Math.min(100,(+p.p||0)/70*100)}%"></i></div>
+     <div style="display:flex;align-items:center;gap:6px"><span class="pn"><b>${esc(p.p)}</b> 抽</span><button class="x" type="button" data-del="${esc(p.u)}" aria-label="刪除這筆">✕</button></div></div>`}).join('')}</div>`}).join('');
+}
+$('pullList').addEventListener('change',e=>{if(!e.target.matches('[data-tot]'))return;const key=e.target.closest('.pool').dataset.key,v=+e.target.value;if(v>0)S.mine.totals[key]=v;else delete S.mine.totals[key];touch();renderPulls();renderHero()});
+let armed=null;
+$('pullList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(armed!==b.dataset.del){armed=b.dataset.del;b.textContent='確定?';b.style.width='auto';return}
+  S.mine.pulls=S.mine.pulls.filter(p=>p.u!==armed);armed=null;touch();renderPulls();renderHero()});
+
+/* ---------- pools tab ---------- */
+const PT=[['','全部'],['混池','混池'],['日卡','日卡'],['月卡','單人月卡'],['生日','生日卡'],['復刻','復刻'],['密約','密約'],['其他','其他']];
+const ptype=p=>/復刻/.test(p.t)?'復刻':p.n==='密約'?'密約':/混池/.test(p.t)?'混池':/日卡|週年/.test(p.t)?'日卡':/月卡/.test(p.t)?'月卡':/生日/.test(p.t)?'生日':'其他';
+$('fPType').innerHTML=PT.map(([v,t])=>`<button type="button" data-v="${v}" aria-pressed="${v===''}">${t}</button>`).join('');
+$('fPType').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.ptype=b.dataset.v;for(const x of $('fPType').children)x.setAttribute('aria-pressed',x===b);renderPools()});
+$('fYear').addEventListener('input',()=>{S.year=$('fYear').value;renderPools()});$('poq').addEventListener('input',()=>renderPools());
+function cardRef(r){const c=S.byId[r];if(c)return c;const i=String(r).indexOf(':');return i>0?{c:r.slice(0,i),n:r.slice(i+1),id:''}:{c:'',n:r,id:''}}
+function renderPools(){
+  const years=[...new Set(S.pools.map(p=>String(dnum(p.s)).slice(0,4)).filter(y=>y>'2000'))].sort().reverse();
+  const ys=$('fYear');if(ys.options.length!==years.length+1){ys.innerHTML='<option value="">所有年份</option>'+years.map(y=>`<option>${y}</option>`).join('');ys.value=S.year}
+  const q=$('poq').value.trim();
+  const mp={};for(const p of S.mine.pulls){(mp[p.pool]=mp[p.pool]||[]).push(p)}
+  let list=S.pools.filter(p=>{if(S.ptype&&ptype(p)!==S.ptype)return false;if(S.year&&!String(p.s).startsWith(S.year))return false;
+    if(q&&!p.n.includes(q)&&!(p.cards||[]).some(r=>cardRef(r).n.includes(q)))return false;return true});
+  list=list.slice().sort((a,b)=>(dnum(b.s)||0)-(dnum(a.s)||0));
+  if(!list.length){$('poolGrid').innerHTML=`<div class="empty">${S.pools.length?'沒有符合的卡池':'站長尚未建立卡池資料'}</div>`;return}
+  $('poolGrid').innerHTML=list.map(p=>{const s=dnum(p.s),e=dnum(p.e),live=s&&s<=today&&(!e||e>=today),soon=s>today;
+    const mine=mp[p.n]||[],tot=Object.entries(S.mine.totals).filter(([k])=>k.endsWith('|'+p.n)).reduce((a,[,v])=>a+v,0);
+    return `<article class="pc${live?' live':''}"><div><span class="bd${live?' live':''}">${live?'進行中':soon?'即將開始':esc(p.t||'活動')}</span>${live||soon?`<span class="bd">${esc(p.t||'活動')}</span>`:''}</div>
+    <h3>${esc(p.n)}</h3>${p.sub?`<div class="small muted">副池：${esc(p.sub)}</div>`:''}<div class="d">${esc(p.s||'日期未定')}${p.e?' – '+esc(p.e):''}</div>
+    <div class="cc">${(p.cards||[]).map(r=>{const c=cardRef(r),got=c.id&&S.mine.counts[c.id]>0;return `<span class="${got?'got':''}" style="--c:${CC[c.c]||'#cfd6ff'}">${esc(c.n)}</span>`}).join('')}</div>
+    ${mine.length||tot?`<div class="mine">我的紀錄：${tot?tot+' 抽・':''}${mine.length} 金</div>`:''}</article>`}).join('');
+}
+
+/* ---------- share tab ---------- */
+function shareText(rec,name){
+  const st=stat(rec),k=st.kinds;
+  return [`【深空紀錄】${name||'我'}的戰績`,`圖鑑完成率 ${st.pct.toFixed(1)}%（${st.own}/${st.tot}）・五星 ${st.own5}/${st.tot5}`,
+   CH.filter(([c])=>st.by[c].tot).map(([c])=>`${c} ${Math.round(st.by[c].own/st.by[c].tot*100)}%`).join('・'),
+   KINDS.filter(x=>k[x].golds).map(x=>`${x}平均 ${fmt1(k[x].avg)} 抽（${k[x].golds}金/${k[x].pulls}抽）`).join('\n')].filter(Boolean).join('\n');
+}
+function renderShare(){
+  const st=stat(S.mine),nick=S.mine.nick||(S.isOwner?'站長':'');
+  if(document.activeElement!==$('nick'))$('nick').value=nick;
+  $('scard').innerHTML=`<div class="small muted">深空紀錄・戰績卡</div><h3>${esc(nick||'我的戰績')}</h3>
+   <div style="display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin-top:8px"><span class="big" style="font-size:52px">${st.pct.toFixed(1)}%</span><span class="muted">${st.own}/${st.tot} 張・五星 ${st.own5}/${st.tot5}</span></div>
+   <div class="bars">${CH.filter(([c])=>st.by[c].tot).map(([c,col])=>{const f=st.by[c].own/st.by[c].tot*100;return `<div class="hb"><span style="color:${col}">${c}</span><span class="t"><i style="width:${f}%;--c:${col}"></i></span><span class="v">${f.toFixed(1)}%</span></div>`}).join('')}</div>
+   <div class="kpis" style="margin-top:0">${KINDS.slice(0,3).map(x=>`<div class="kpi"><b>${fmt1(st.kinds[x].avg)}</b><span>${x}平均出金</span></div>`).join('')}</div>`;
+  const pub=S.board.find(b=>b.id===S.uid);
+  $('pubBtn').textContent=pub?'更新戰績榜':'公開到戰績榜';
+  $('pubBtn').disabled=S.mode!=='cloud';
+  const rows=S.board.slice().sort((a,b)=>(b.pct||0)-(a.pct||0));
+  const ownerRow=S.owner?(()=>{const o=stat(S.owner);return `<tr class="${S.isOwner?'me':''}"><td>站長（參考）</td><td class="n">${o.pct.toFixed(1)}%</td><td class="n">${o.own5}</td><td class="n">${o.golds}</td><td class="n">${fmt1(o.kinds['限定'].avg)}</td></tr>`})():'';
+  $('board').tBodies[0].innerHTML=ownerRow+rows.map(b=>`<tr class="${b.id===S.uid?'me':''}"><td>${esc(b.nick||'匿名')}</td><td class="n">${esc((+b.pct||0).toFixed(1))}%</td><td class="n">${esc(b.own5??'—')}</td><td class="n">${esc(b.golds??'—')}</td><td class="n">${esc(fmt1(+b.avg))}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">還沒有人公開戰績</td></tr>';
+  $('bkHint').textContent=S.mode==='cloud'?'你的紀錄已存在雲端，用同一個 Claude 帳號在任何裝置打開這頁就會看到。備份碼可額外保存一份。':'目前紀錄只存在這台裝置的瀏覽器。要換裝置時，先在這裡複製備份碼，再到新裝置的同一頁貼上匯入。';
+}
+$('nick').addEventListener('change',()=>{S.mine.nick=$('nick').value.trim().slice(0,20);touch();renderShare()});
+async function copy(t,msgEl){try{await navigator.clipboard.writeText(t);msgEl.textContent='已複製到剪貼簿'}catch(e){msgEl.textContent='無法自動複製，請手動選取：';const ta=document.createElement('textarea');ta.value=t;ta.readOnly=true;msgEl.appendChild(ta);ta.select()}}
+$('copyTxt').addEventListener('click',()=>copy(shareText(S.mine,S.mine.nick||(S.isOwner?'站長':'')),$('shMsg')));
+$('pubBtn').addEventListener('click',async()=>{
+  if(!S.db||!S.uid)return;const st=stat(S.mine);const nick=($('nick').value.trim()||'匿名').slice(0,20);S.mine.nick=nick;touch();
+  try{await S.db.doc('board/'+S.uid).set({nick,pct:+st.pct.toFixed(2),own:st.own,tot:st.tot,own5:st.own5,golds:st.golds,pulls:st.pulls,avg:+(st.kinds['限定'].avg||0).toFixed(2),at:Date.now()});$('shMsg').textContent='已公開到戰績榜'}
+  catch(e){$('shMsg').textContent=e.code==='invalid_argument'?'你目前的身分無法寫入戰績榜（只能檢視），可改用「複製戰績文字」分享。':'公開失敗：'+e.code}
+});
+$('bkCopy').addEventListener('click',()=>copy('SKR1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S.mine)))),$('bkMsg')));
+$('bkShow').addEventListener('click',()=>{$('bkBox').hidden=!$('bkBox').hidden});
+$('bkApply').addEventListener('click',()=>{
+  try{let t=$('bkText').value.trim();if(t.startsWith('SKR1:'))t=decodeURIComponent(escape(atob(t.slice(5))));const o=JSON.parse(t);
+    if(!o||typeof o.counts!=='object'||!Array.isArray(o.pulls))throw 0;
+    S.mine={counts:o.counts||{},pulls:o.pulls||[],totals:o.totals||{},nick:o.nick||''};touch();renderAll();$('bkMsg').textContent='已匯入備份';$('bkText').value='';$('bkBox').hidden=true}
+  catch(e){$('bkMsg').textContent='備份碼格式不正確'}
+});
+
+/* ---------- saving ---------- */
+let saving=false,dirty=false,timer=0;
+const myRef=()=>S.isOwner?S.db.doc('showcase/owner'):S.db.doc('data/users/'+S.uid+'/rec');
+function touch(){S.mine.at=Date.now();saveLocal();dirty=true;clearTimeout(timer);timer=setTimeout(flush,800);if(S.mode==='cloud')setSync('','儲存中…')}
+async function flush(){
+  if(saving||!dirty)return;if(S.mode!=='cloud'){dirty=false;return}
+  saving=true;dirty=false;
+  try{await myRef().set(clone(S.mine));if(!dirty)setSync('on','已同步到雲端')}
+  catch(e){if(e.code==='invalid_argument'){goLocal('你目前是唯讀身分，紀錄改存在這台裝置')}else if(e.code==='unavailable'){dirty=true;setTimeout(flush,1500+Math.random()*1500)}else setSync('err','同步失敗（'+e.code+'）')}
+  saving=false;if(dirty)flush();
+}
+function goLocal(msg){S.mode='local';setSync('loc',msg||'本機模式（紀錄存在這台裝置）');renderShare()}
+
+/* ---------- admin ---------- */
+$('ec_c').innerHTML=CH.map(([k])=>`<option>${k}</option>`).join('');
+async function saveMaster(path,data,msgEl){try{await S.db.doc(path).set(data);msgEl.textContent='已儲存，所有人都會看到更新'}catch(e){msgEl.textContent='儲存失敗：'+e.code}}
+const stamp=()=>{const d=new Date();return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`};
+$('adNoteSave').addEventListener('click',()=>saveMaster('master/meta',{note:$('adNote').value.trim().slice(0,600),at:stamp()},$('adNoteMsg')));
+const catDoc=()=>({cards:S.cards,at:stamp()});
+// card editor
+let ecCur=null;
+function ecHits(){const q=$('ecQ').value.trim();const l=q?S.cards.filter(c=>c.n.includes(q)||c.id.toLowerCase().includes(q.toLowerCase())).slice(0,40):[];
+  $('ecHits').innerHTML=l.map(c=>`<button type="button" data-id="${esc(c.id)}">${esc(c.n)} <span class="small muted">${esc(c.id)}・${esc(c.c)}・${c.r}★</span></button>`).join('');$('ecHits').hidden=!l.length}
+$('ecQ').addEventListener('input',ecHits);
+function ecFill(c){ecCur=c?c.id:null;c=c||{id:'',c:'沈星回',n:'',r:5,s:'日',col:'紅',t:'攻擊',src:''};
+  for(const f of['id','c','n','s','col','t','src'])$('ec_'+f).value=c[f]??'';$('ec_r').value=String(c.r);$('ec_lim').checked=!!c.lim;$('ec_soon').checked=!!c.soon;$('ecMsg').textContent=ecCur?'正在編輯 '+ecCur:'新增思念'}
+$('ecHits').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ecFill(S.byId[b.dataset.id])});
+$('ecNew').addEventListener('click',()=>ecFill(null));
+$('ecForm').addEventListener('submit',e=>{e.preventDefault();
+  const c={id:$('ec_id').value.trim(),c:$('ec_c').value,n:$('ec_n').value.trim(),s:$('ec_s').value,col:$('ec_col').value,r:+$('ec_r').value,t:$('ec_t').value,src:$('ec_src').value.trim()};
+  if($('ec_lim').checked)c.lim=1;if($('ec_soon').checked)c.soon=1;
+  if(!c.id||!c.n){$('ecMsg').textContent='編號與名稱必填';return}
+  if(c.id!==ecCur&&S.byId[c.id]){$('ecMsg').textContent='這個編號已經存在';return}
+  const i=S.cards.findIndex(x=>x.id===ecCur);if(i>=0)S.cards[i]=c;else S.cards.push(c);ecCur=c.id;index();saveMaster('master/catalog',catDoc(),$('ecMsg'));renderAll()});
+let ecArm=0;$('ecDel').addEventListener('click',()=>{if(!ecCur)return;if(!ecArm){ecArm=1;$('ecDel').textContent='再按一次確認刪除';return}ecArm=0;$('ecDel').textContent='刪除';
+  S.cards=S.cards.filter(c=>c.id!==ecCur);index();saveMaster('master/catalog',catDoc(),$('ecMsg'));ecFill(null);renderAll()});
+// pool editor
+let epCur=null;
+function epHits(){const q=$('epQ').value.trim();const l=q?S.pools.filter(p=>p.n.includes(q)).slice(0,40):[];
+  $('epHits').innerHTML=l.map(p=>`<button type="button" data-id="${esc(p.id)}">${esc(p.n)} <span class="small muted">${esc(p.t)}・${esc(p.s)}</span></button>`).join('');$('epHits').hidden=!l.length}
+$('epQ').addEventListener('input',epHits);
+function epFill(p){epCur=p?p.id:null;p=p||{};for(const f of['n','t','s','e','sub'])$('ep_'+f).value=p[f]||'';$('ep_cards').value=(p.cards||[]).map(r=>cardRef(r).n).join('、');$('epMsg').textContent=epCur?'正在編輯 '+p.n:'新增卡池'}
+$('epHits').addEventListener('click',e=>{const b=e.target.closest('button');if(b)epFill(S.pools.find(p=>p.id===b.dataset.id))});
+$('epNew').addEventListener('click',()=>epFill(null));
+$('epForm').addEventListener('submit',e=>{e.preventDefault();
+  const names=$('ep_cards').value.split(/[、,，\n]/).map(s=>s.trim()).filter(Boolean);
+  const cards=names.map(n=>{const c=(S.byName[n]||[])[0];return c?c.id:n});
+  const p={id:epCur||('p'+Date.now().toString(36)),n:$('ep_n').value.trim(),t:$('ep_t').value.trim(),s:$('ep_s').value.trim(),e:$('ep_e').value.trim(),cards};
+  const sub=$('ep_sub').value.trim();if(sub)p.sub=sub;
+  const i=S.pools.findIndex(x=>x.id===epCur);if(i>=0)S.pools[i]=p;else S.pools.push(p);epCur=p.id;
+  saveMaster('master/pools',{pools:S.pools,at:stamp()},$('epMsg'));renderAll()});
+let epArm=0;$('epDel').addEventListener('click',()=>{if(!epCur)return;if(!epArm){epArm=1;$('epDel').textContent='再按一次確認刪除';return}epArm=0;$('epDel').textContent='刪除';
+  S.pools=S.pools.filter(p=>p.id!==epCur);saveMaster('master/pools',{pools:S.pools,at:stamp()},$('epMsg'));epFill(null);renderAll()});
+// import
+let imRows=[];
+$('imParse').addEventListener('click',()=>{
+  imRows=[];const idRe=/^[A-Z]\d[AB][A-Z]{1,2}\d{2}$/;
+  for(const line of $('imText').value.split(/\r?\n/)){const c=line.split('\t').map(s=>s.trim());const i=c.findIndex(x=>idRe.test(x));if(i<0)continue;
+    const star=(c[i+5]||'').replace(/[^✩☆★]/g,'').length;if(!star||!c[i+2])continue;
+    const r={id:c[i],c:c[i+1],n:c[i+2],s:/☀|日/.test(c[i+3])?'日':'月',col:(c[i+4]||'').replace(/^\d/,''),r:star,t:c[i+6]||'',src:c[i+7]||''};const cnt=c[i+8];if(/^\d+$/.test(cnt||''))r._n=+cnt;
+    if((c[i+10]||'').toUpperCase()==='X')r.lim=1;imRows.push(r)}
+  const nw=imRows.filter(r=>!S.byId[r.id]).length;
+  $('imMsg').textContent=imRows.length?`讀到 ${imRows.length} 張：新增 ${nw}、更新 ${imRows.length-nw}`:'沒有讀到資料，請確認貼上的內容包含編號欄';$('imApply').disabled=!imRows.length});
+$('imApply').addEventListener('click',async()=>{
+  for(const r of imRows){const n=r._n;delete r._n;const old=S.byId[r.id];if(old){if(old.soon)r.soon=1;Object.assign(old,r)}else S.cards.push(r);
+    if($('imCnt').checked&&n!=null){if(n)S.mine.counts[r.id]=n;else delete S.mine.counts[r.id]}}
+  index();await saveMaster('master/catalog',catDoc(),$('imMsg'));if($('imCnt').checked)touch();imRows=[];$('imApply').disabled=true;renderAll()});
+
+/* ---------- routing & render ---------- */
+const TABS=['cards','pulls','pools','share','admin'];
+function route(){let t=location.hash.slice(1);if(!TABS.includes(t)||(t==='admin'&&!S.isOwner))t='cards';S.tab=t;
+  for(const s of document.querySelectorAll('section[data-tab]'))s.classList.toggle('show',s.dataset.tab===t);
+  for(const a of $('tabs').children)a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+t);renderTab()}
+function renderTab(){({cards:renderCards,pulls:renderPulls,pools:renderPools,share:renderShare,admin:()=>{if(document.activeElement!==$('adNote'))$('adNote').value=S.meta.note||''}})[S.tab]()}
+function renderAll(){renderHero();renderTab();
+  $('dlPools').innerHTML=S.pools.slice().sort((a,b)=>dnum(b.s)-dnum(a.s)).map(p=>`<option value="${esc(p.n)}">`).join('')+STD.map(n=>`<option value="${esc(n)}">`).join('');
+  $('dlGold').innerHTML=S.cards.filter(c=>c.r===5).map(c=>`<option value="${esc(c.n+'｜'+c.c)}">`).join('');
+  $('note').textContent=S.meta.note||'';
+  $('upd').firstElementChild.textContent=S.cards.length?`圖鑑 ${S.cards.length} 張・${S.catAt?'更新於 '+S.catAt:''}`:'圖鑑尚未載入'}
+window.addEventListener('hashchange',route);
+function index(){S.byId={};S.byName={};for(const c of S.cards){S.byId[c.id]=c;(S.byName[c.n]=S.byName[c.n]||[]).push(c)}}
+let rq=0;const later=()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;renderAll()})};
+
+/* ---------- boot ---------- */
+route();
+(async()=>{
+  const lt=setTimeout(()=>{if(!S.cards.length)setSync('err','資料連線較慢，稍後會自動更新')},10000);
+  const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db){clearTimeout(lt);S.mode='nodb';const l=loadLocal();if(l)S.mine=l;setSync('err','未登入，無法讀取雲端資料');renderAll();return}
+  S.db=db;S.isOwner=(await user?.isOwner())??false;S.uid=user?await user.id():null;
+  $('adminTab').hidden=!S.isOwner;route();
+  S.mode=S.uid?'cloud':'local';
+  if(S.mode==='local'){const l=loadLocal();if(l)S.mine=l;goLocal()}
+  let seeded=false;
+  db.doc('master/catalog').onSnapshot(s=>{
+    if(S.isOwner&&!s.exists&&!s.metadata.fromCache&&!seeded){seeded=true;clearTimeout(lt);setSync('err','圖鑑還沒搬進來');return}
+    clearTimeout(lt);const d=s.data()||{};S.cards=Array.isArray(d.cards)?d.cards.slice():[];S.catAt=d.at||'';index();later()},e=>setSync('err','圖鑑讀取失敗（'+e.code+'）'));
+  db.doc('master/pools').onSnapshot(s=>{const d=s.data()||{};S.pools=Array.isArray(d.pools)?d.pools.slice():[];later()},()=>{});
+  db.doc('master/meta').onSnapshot(s=>{S.meta=s.data()||{};later()},()=>{});
+  db.doc('showcase/owner').onSnapshot(s=>{const d=s.data();S.owner=d?{counts:d.counts||{},pulls:d.pulls||[],totals:d.totals||{},nick:d.nick||'站長'}:null;
+    if(S.isOwner&&!dirty&&!saving&&!s.metadata.hasPendingWrites&&d){S.mine=clone(S.owner);S.mine.nick=d.nick||'站長'}later()},()=>{});
+  db.collection('board').onSnapshot(s=>{S.board=s.docs.map(d=>({id:d.id,...d.data()}));later()},()=>{});
+  if(!S.isOwner&&S.uid){let first=true;
+    db.doc('data/users/'+S.uid+'/rec').onSnapshot(s=>{
+      if(s.metadata.hasPendingWrites||dirty||saving)return;const d=s.data();
+      if(d){S.mine={counts:d.counts||{},pulls:d.pulls||[],totals:d.totals||{},nick:d.nick||'',at:d.at};saveLocal();if(S.mode==='cloud')setSync('on','已同步到雲端')}
+      else if(first&&!s.metadata.fromCache){const l=loadLocal();if(l&&(l.pulls?.length||Object.keys(l.counts||{}).length)){S.mine=l;touch()}else setSync('on','雲端同步已開啟')}
+      if(!s.metadata.fromCache)first=false;later()},e=>{goLocal()});
+  }else if(S.isOwner)setSync('on','站長模式・已連線');
+})();
+}
+</script>
+</body>
+</html>
